@@ -104,11 +104,13 @@
           <td>
             {% set status = m.get('status', 'Pending')|lower %}
             {% if status == 'approved' %}
-            <span class="badge badge-approved">Approved</span>
+            {% if (m.get('payment_status') or 'Paid') == 'Unpaid' %}<span class="badge" style="background:#fef3c7;color:#b45309;font-weight:700;">Unpaid</span>{% else %}<span class="badge" style="background:#ccfbf1;color:#0f766e;font-weight:700;">Paid</span>
+            {% if m.get('paid_date') %}<div class="text-muted" style="font-size:12px;">{{ m.paid_date | format_date }}</div>{% endif %}{% endif %}
             {% elif status == 'pending' %}
             <span class="badge badge-pending">Pending</span>
             {% elif status == 'rejected' %}
             <span class="badge badge-rejected">Rejected</span>
+            {% set _rn = m.get('review_note') or m.get('admin_notes') or m.get('rejection_notes') %}{% if _rn %}<div class="text-danger" style="font-size:12px;max-width:220px;white-space:normal;margin-top:3px;"><strong>Reason:</strong> {{ _rn }}</div>{% endif %}
             {% else %}
             <span class="badge">{{ m.get('status', 'Pending') }}</span>
             {% endif %}

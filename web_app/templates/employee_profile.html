@@ -520,7 +520,7 @@
             <td class="text-muted small">{{ (exp.get('date') or exp.get('expense_date') or '—') | format_date }}</td>
             <td class="text-muted small">{{ exp.get('category','—')[:20] }}</td>
             <td class="text-end fw-600 text-green">{{ currency_symbol }}{{ '{:,.2f}'.format(exp.get('amount',0)|float) }}</td>
-            <td><span class="badge status-{{ (exp.get('status','pending'))|lower }}">{{ exp.get('status','Pending') }}</span></td>
+            <td>{% if (exp.get('status') or '')|lower == 'approved' %}{% if (exp.get('payment_status') or 'Paid') == 'Unpaid' %}<span class="badge" style="background:#fef3c7;color:#b45309;font-weight:700;">Unpaid</span>{% else %}<span class="badge" style="background:#ccfbf1;color:#0f766e;font-weight:700;">Paid</span>{% endif %}{% else %}<span class="badge status-{{ (exp.get('status','pending'))|lower }}">{{ exp.get('status','Pending') }}</span>{% if (exp.get('status') or '')|lower == 'rejected' %}{% set _rn = exp.get('review_note') or exp.get('admin_notes') or exp.get('rejection_notes') %}{% if _rn %}<div class="text-danger" style="font-size:12px;max-width:220px;white-space:normal;margin-top:3px;"><strong>Reason:</strong> {{ _rn }}</div>{% endif %}{% endif %}{% endif %}</td>
           </tr>
           {% else %}
           <tr><td colspan="4" class="text-muted text-center py-3" style="font-size:12px;">No expenses submitted</td></tr>
@@ -550,7 +550,7 @@
             <td class="text-muted small">{{ med.get('expense_type','—')[:20] }}</td>
             <td class="text-end fw-600 text-green">{{ currency_symbol }}{{ '{:,.2f}'.format(med.get('amount_claimed',0)|float) }}</td>
             <td class="text-end fw-600">{{ currency_symbol }}{{ '{:,.2f}'.format(med.get('amount_approved',0)|float) if med.get('amount_approved') is not none else '—' }}</td>
-            <td><span class="badge status-{{ (med.get('status','pending'))|lower }}">{{ med.get('status','Pending') }}</span></td>
+            <td>{% if (med.get('status') or '')|lower == 'approved' %}{% if (med.get('payment_status') or 'Paid') == 'Unpaid' %}<span class="badge" style="background:#fef3c7;color:#b45309;font-weight:700;">Unpaid</span>{% else %}<span class="badge" style="background:#ccfbf1;color:#0f766e;font-weight:700;">Paid</span>{% endif %}{% else %}<span class="badge status-{{ (med.get('status','pending'))|lower }}">{{ med.get('status','Pending') }}</span>{% if (med.get('status') or '')|lower == 'rejected' %}{% set _rn = med.get('review_note') or med.get('admin_notes') or med.get('rejection_notes') %}{% if _rn %}<div class="text-danger" style="font-size:12px;max-width:220px;white-space:normal;margin-top:3px;"><strong>Reason:</strong> {{ _rn }}</div>{% endif %}{% endif %}{% endif %}</td>
           </tr>
           {% else %}
           <tr><td colspan="5" class="text-muted text-center py-3" style="font-size:12px;">No medical claims submitted</td></tr>

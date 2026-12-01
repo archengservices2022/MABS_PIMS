@@ -129,6 +129,11 @@
                   data-cat="timeoff" data-id="{{ item.firebase_id }}" data-action="reject">
                   <i class="bi bi-x-lg"></i> Reject
                 </button>
+                <button class="btn btn-xs btn-outline-secondary ms-1 approval-delete-btn"
+                  data-cat="timeoff" data-id="{{ item.firebase_id }}" data-employee="{{ item.employee }}"
+                  title="Delete this request (duplicate or submitted by mistake)">
+                  <i class="bi bi-trash"></i> Delete
+                </button>
               </td>
             </tr>
             {% endfor %}
@@ -192,6 +197,11 @@
                 <button class="btn btn-xs btn-outline-danger inline-approve-btn"
                   data-cat="expense" data-id="{{ item.firebase_id }}" data-action="reject">
                   <i class="bi bi-x-lg"></i> Reject
+                </button>
+                <button class="btn btn-xs btn-outline-secondary ms-1 approval-delete-btn"
+                  data-cat="expense" data-id="{{ item.firebase_id }}" data-employee="{{ item.employee }}"
+                  title="Delete this request (duplicate or submitted by mistake)">
+                  <i class="bi bi-trash"></i> Delete
                 </button>
               </td>
             </tr>
@@ -261,6 +271,11 @@
                   data-cat="medical" data-id="{{ item.firebase_id }}" data-action="reject">
                   <i class="bi bi-x-lg"></i> Reject
                 </button>
+                <button class="btn btn-xs btn-outline-secondary ms-1 approval-delete-btn"
+                  data-cat="medical" data-id="{{ item.firebase_id }}" data-employee="{{ item.employee }}"
+                  title="Delete this request (duplicate or submitted by mistake)">
+                  <i class="bi bi-trash"></i> Delete
+                </button>
               </td>
             </tr>
             {% endfor %}
@@ -321,6 +336,11 @@
                 <button class="btn btn-xs btn-outline-danger inline-approve-btn"
                   data-cat="timesheet" data-id="{{ item.firebase_id }}" data-action="reject">
                   <i class="bi bi-x-lg"></i> Reject
+                </button>
+                <button class="btn btn-xs btn-outline-secondary ms-1 approval-delete-btn"
+                  data-cat="timesheet" data-id="{{ item.firebase_id }}" data-employee="{{ item.employee }}"
+                  title="Delete this request (duplicate or submitted by mistake)">
+                  <i class="bi bi-trash"></i> Delete
                 </button>
               </td>
             </tr>
@@ -404,7 +424,7 @@
                   <td class="text-muted small">{{ item.notes or '—' }}</td>
                   <td>
                     {% if item.status == 'Approved' %}<span class="badge bg-success">Approved</span>
-                    {% else %}<span class="badge bg-danger">{{ item.status }}</span>{% endif %}
+                    {% else %}<span class="badge bg-danger">{{ item.status }}</span>{% if item.rejection_note %}<div class="text-danger" style="font-size:12px;max-width:260px;white-space:normal;margin-top:3px;"><strong>Reason:</strong> {{ item.rejection_note }}</div>{% endif %}{% endif %}
                   </td>
                   <td class="text-muted">{{ item.reviewed_by or '—' }}</td>
                   <td class="text-muted text-nowrap">{{ (item.reviewed_at[:10] | format_date) if item.reviewed_at else '—' }}</td>
@@ -470,7 +490,7 @@
                       {% elif item.payment_status == 'Paid' %}
                       <span class="badge" style="background:#0f766e;">Paid</span>
                       {% endif %}
-                    {% else %}<span class="badge bg-danger">{{ item.status }}</span>{% endif %}
+                    {% else %}<span class="badge bg-danger">{{ item.status }}</span>{% if item.rejection_note %}<div class="text-danger" style="font-size:12px;max-width:260px;white-space:normal;margin-top:3px;"><strong>Reason:</strong> {{ item.rejection_note }}</div>{% endif %}{% endif %}
                   </td>
                   <td class="text-muted">{{ item.reviewed_by or '—' }}</td>
                   <td class="text-muted text-nowrap">{{ (item.reviewed_at[:10] | format_date) if item.reviewed_at else '—' }}</td>
@@ -537,7 +557,7 @@
                       {% elif item.payment_status == 'Paid' %}
                       <span class="badge" style="background:#0f766e;">Paid</span>
                       {% endif %}
-                    {% else %}<span class="badge bg-danger">{{ item.status }}</span>{% endif %}
+                    {% else %}<span class="badge bg-danger">{{ item.status }}</span>{% if item.rejection_note %}<div class="text-danger" style="font-size:12px;max-width:260px;white-space:normal;margin-top:3px;"><strong>Reason:</strong> {{ item.rejection_note }}</div>{% endif %}{% endif %}
                   </td>
                   <td class="text-muted">{{ item.reviewed_by or '—' }}</td>
                   <td class="text-muted text-nowrap">{{ (item.reviewed_at[:10] | format_date) if item.reviewed_at else '—' }}</td>
@@ -580,7 +600,7 @@
                   <td>
                     {% if item.sent_back %}<span class="badge" style="background:#f59e0b;color:white;">Sent Back</span>
                     {% elif item.status == 'Approved' %}<span class="badge bg-success">Approved</span>
-                    {% else %}<span class="badge bg-danger">{{ item.status }}</span>{% endif %}
+                    {% else %}<span class="badge bg-danger">{{ item.status }}</span>{% if item.rejection_note %}<div class="text-danger" style="font-size:12px;max-width:260px;white-space:normal;margin-top:3px;"><strong>Reason:</strong> {{ item.rejection_note }}</div>{% endif %}{% endif %}
                   </td>
                   <td class="text-muted">{{ item.reviewed_by or '—' }}</td>
                   <td class="text-muted text-nowrap">{{ (item.reviewed_at[:10] | format_date) if item.reviewed_at else '—' }}</td>
@@ -759,6 +779,101 @@
 {% endblock %}
 
 {% block scripts %}
+<!-- Reject with note -->
+<div class="modal fade" id="rejectNoteModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title text-danger"><i class="bi bi-x-circle me-2"></i>Reject <span id="rnType"></span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <label class="form-label fw-semibold" for="rnNote">Reason for rejection <span class="text-danger">*</span></label>
+        <textarea id="rnNote" class="form-control" rows="3" placeholder="Why is this request rejected?"></textarea>
+        <div class="form-text">Saved with the request and shown in History.</div>
+        <div class="alert alert-danger py-2 mt-2 mb-0 d-none" id="rnError">Please enter a reason.</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-sm btn-danger" id="rnSave"><i class="bi bi-x-lg me-1"></i>Reject</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Delete request -->
+<div class="modal fade" id="deleteRequestModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-trash me-2"></i>Delete request</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-2">Delete <strong id="drEmployee"></strong>'s <span id="drType"></span> request? Use this for duplicates or requests submitted by mistake.</p>
+        <label class="form-label" for="drNote">Reason <span class="text-muted">(optional)</span></label>
+        <input type="text" id="drNote" class="form-control" placeholder="e.g. Duplicate request">
+        <div class="alert alert-danger py-2 mt-2 mb-0 d-none" id="drError"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-sm btn-dark" id="drSave"><i class="bi bi-trash me-1"></i>Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var _rn = null, _dr = null;
+var _APPROVAL_TYPE_LABEL = { timeoff: 'time off', expense: 'expense', medical: 'medical claim', timesheet: 'timesheet' };
+function openRejectNote(cat, id, typeLabel, btn) {
+  _rn = { cat: cat, id: id, btn: btn };
+  document.getElementById('rnType').textContent = typeLabel;
+  document.getElementById('rnNote').value = '';
+  document.getElementById('rnError').classList.add('d-none');
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('rejectNoteModal')).show();
+}
+document.addEventListener('DOMContentLoaded', function() {
+  document.getElementById('rejectNoteModal').addEventListener('shown.bs.modal', function() { document.getElementById('rnNote').focus(); });
+  document.getElementById('rnSave').addEventListener('click', function() {
+    if (!_rn) return;
+    var note = document.getElementById('rnNote').value.trim();
+    if (!note) { document.getElementById('rnError').classList.remove('d-none'); return; }
+    bootstrap.Modal.getInstance(document.getElementById('rejectNoteModal')).hide();
+    inlineAction(_rn.cat, _rn.id, 'reject', _rn.btn, note);
+  });
+
+  document.querySelectorAll('.approval-delete-btn').forEach(function(b) {
+    b.addEventListener('click', function() {
+      _dr = { cat: this.dataset.cat, id: this.dataset.id };
+      document.getElementById('drEmployee').textContent = this.dataset.employee || '';
+      document.getElementById('drType').textContent = _APPROVAL_TYPE_LABEL[_dr.cat] || _dr.cat;
+      document.getElementById('drNote').value = '';
+      document.getElementById('drError').classList.add('d-none');
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('deleteRequestModal')).show();
+    });
+  });
+  document.getElementById('drSave').addEventListener('click', function() {
+    if (!_dr) return;
+    var btn = this, err = document.getElementById('drError');
+    btn.disabled = true;
+    fetch('/api/delete-approval-request/' + _dr.cat + '/' + _dr.id, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ notes: document.getElementById('drNote').value.trim() })
+    }).then(function(r) { return r.json(); }).then(function(data) {
+      btn.disabled = false;
+      if (!data.success) { err.textContent = data.error || 'Could not delete.'; err.classList.remove('d-none'); return; }
+      location.reload();
+    }).catch(function() {
+      btn.disabled = false;
+      err.textContent = 'Network error. Please try again.';
+      err.classList.remove('d-none');
+    });
+  });
+});
+</script>
+
 <!-- Mark as Paid -->
 <div class="modal fade" id="markPaidModal" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered">
@@ -893,8 +1008,8 @@ document.addEventListener('DOMContentLoaded', function() {
       var id     = this.dataset.id;
       var action = this.dataset.action;
       var typeLabel = { timeoff: 'time off', expense: 'expense', medical: 'medical claim', timesheet: 'timesheet' }[cat] || cat;
-      var label  = action === 'approve' ? 'Approve' : 'Reject';
-      if (!confirm(label + ' this ' + typeLabel + '?')) return;
+      if (action === 'reject') { openRejectNote(cat, id, typeLabel, this); return; }
+      if (!confirm('Approve this ' + typeLabel + '?')) return;
       inlineAction(cat, id, action, this);
     });
   });
@@ -926,9 +1041,9 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 });
 
-function inlineAction(cat, id, action, btn) {
+function inlineAction(cat, id, action, btn, note) {
   var url;
-  var body = {};
+  var body = note ? { notes: note } : {};
 
   if (cat === 'timeoff') {
     url = '/api/approvals/time-off/' + id + '/' + action;
@@ -938,7 +1053,7 @@ function inlineAction(cat, id, action, btn) {
     url = '/api/approvals/medical/' + id + '/' + action;
   } else if (cat === 'timesheet') {
     url = '/api/timesheets/' + id + '/approve';
-    body = { action: action };
+    body = { action: action, notes: note || '' };
   } else if (cat === 'timesheet-sendback') {
     url = '/api/timesheets/' + id + '/send-back';
   }

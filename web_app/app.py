@@ -493,11 +493,16 @@ def normalize_role(role: str) -> str:
 
 def get_allowed_pages(role: str, custom_pages=None, uid: str = "") -> list:
     """Return the effective page list: custom override if set, else role default."""
+    # Admins always have every page; a custom page list never limits them.
+    if normalize_role(role) == "admin":
+        return list(ALL_PAGES)
     if custom_pages and isinstance(custom_pages, list) and len(custom_pages) > 0:
         return custom_pages
     return ROLE_PAGES.get(normalize_role(role), [])
 
 def can_access(role: str, page: str, custom_pages=None, uid: str = "") -> bool:
+    if normalize_role(role) == "admin":
+        return True  # admins have full access to every page and tool
     return page in get_allowed_pages(role, custom_pages, uid)
 
 def first_page(role: str, custom_pages=None, uid: str = "") -> str:
@@ -2205,7 +2210,7 @@ def api_admin_set_password():
         from firebase_admin import auth as fb_auth
         fb_auth.update_user(uid, password=new_pw)
         fb_update(f"/users/{uid}", {
-            "admin_set_pw":        _pw_encrypt(new_pw),
+            "admin_set_pw":        None,
             "password_changed_at": datetime.now(timezone.utc).isoformat(),
             "password_changed_by": session.get("user_email", ""),
             "pw_reset_requested_at": None,
@@ -2220,29 +2225,20 @@ def api_admin_set_password():
 
 
 def _store_user_password(uid: str, password: str, profile: dict = None):
-    """Keep the user's current password (encrypted) so an admin can view it.
-    Called when a user changes/resets their own password and on every login, so the
-    stored copy always matches what the user actually types. Skips the write if unchanged."""
+    """Passwords are never stored or shown (admins reset them instead). Called on
+    login and on a password change: clears the "reset requested" flag and removes any
+    copy saved by older versions of the app."""
     if not uid or not password:
         return
     try:
         if profile is None:
             profile = fb_get(f"/users/{uid}") or {}
-        old = profile.get("admin_set_pw")
-        if old and _pw_decrypt(old) == password:
-            # Same password, but it was just typed successfully, so the stored copy is
-            # confirmed current (clears "changed by user" after a reset to the same value).
-            fb_update(f"/users/{uid}", {"password_verified_at": datetime.now(timezone.utc).isoformat(),
-                                        "pw_reset_requested_at": None})
-            cache_bust("all_users")
+        if not profile.get("admin_set_pw") and not profile.get("pw_reset_requested_at"):
             return
-        fb_update(f"/users/{uid}", {"admin_set_pw": _pw_encrypt(password),
-                                    "password_changed_at": datetime.now(timezone.utc).isoformat(),
-                                    "password_changed_by": "self",
-                                    "pw_reset_requested_at": None})
+        fb_update(f"/users/{uid}", {"admin_set_pw": None, "pw_reset_requested_at": None})
         cache_bust("all_users")
     except Exception as e:
-        log.warning("Could not store password for %s: %s", uid, e)
+        log.warning("Could not clear stored password for %s: %s", uid, e)
 
 
 def firebase_send_signin_link_for_reset(email: str):
@@ -2909,7 +2905,7 @@ def dashboard():
         pending_expenses_dash.sort(key=lambda x: x.get("created_at", ""), reverse=True)
 
     # ── Dashboard permissions & financial data ─────────────────────────────
-    allowed_pages = session.get("custom_pages") or ROLE_PAGES.get(normalize_role(session.get("user_role", "")), [])
+    allowed_pages = get_allowed_pages(session.get("user_role", ""), session.get("custom_pages") or None)
 
     # ── Financial summary (All-time / This-year / This-month) ─────────────────
     # Revenue = collected invoice payments by PAYMENT DATE — mirrors the
@@ -25244,7 +25240,7 @@ def api_permission_request():
 @app.route("/api/permission-requests/<req_id>/resolve", methods=["POST"])
 def api_permission_request_resolve(req_id):
     # Allow access from either "settings" or "approvals" pages
-    allowed_pages = session.get("custom_pages") or ROLE_PAGES.get(normalize_role(session.get("user_role", "")), [])
+    allowed_pages = get_allowed_pages(session.get("user_role", ""), session.get("custom_pages") or None)
     if "settings" not in allowed_pages and "approvals" not in allowed_pages:
         return jsonify({"error": "Access denied"}), 403
 
@@ -25345,23 +25341,18 @@ def settings():
     # A password changed outside the app (Firebase's own reset page) makes the stored
     # copy out of date. Firebase records when the password last changed; if that is
     # newer than our copy, don't show the old password.
-    if session.get("user_role") == "admin" and FIREBASE_AVAILABLE:
-        try:
-            from firebase_admin import auth as fb_auth
-            changed_ms = {r.uid: (r.tokens_valid_after_timestamp or 0)
-                          for r in fb_auth.list_users().iterate_all()}
-            for u in all_users:
-                stale = False
-                if u.get("admin_set_pw") and u.get("password_changed_at"):
-                    try:
-                        ours_ms = max(datetime.fromisoformat(u[k]).timestamp() * 1000
-                                      for k in ("password_changed_at", "password_verified_at") if u.get(k))
-                        stale = changed_ms.get(u.get("firebase_uid"), 0) > ours_ms
-                    except ValueError:
-                        pass
-                u["_pw_stale"] = stale
-        except Exception as e:
-            log.warning("Could not check password change times: %s", e)
+    # Passwords are no longer kept: remove any copy saved by older versions.
+    _wiped = False
+    for u in all_users:
+        if u.get("admin_set_pw") and u.get("firebase_uid"):
+            try:
+                fb_update(f"/users/{u['firebase_uid']}", {"admin_set_pw": None})
+                _wiped = True
+            except Exception as e:
+                log.warning("Could not remove stored password for %s: %s", u.get("firebase_uid"), e)
+        u.pop("admin_set_pw", None)
+    if _wiped:
+        cache_bust("all_users")
     # Normalize role to lowercase so template selectattr filters match reliably
     for _u in all_users:
         if isinstance(_u, dict) and _u.get("role"):
@@ -25487,6 +25478,7 @@ def approvals():
             'reviewed_by': claim.get('reviewed_by', '—'),
             'reviewed_at': claim.get('reviewed_at', ''),
             'notes': claim.get('description', '—'),
+            'rejection_note': claim.get('review_note') or (claim.get('admin_notes') if claim.get('status') == 'Rejected' else '') or '',
             'days_pending': days_pending,
             'cat': 'medical',
             'payment_status': _claim_payment_status(claim),
@@ -25527,6 +25519,7 @@ def approvals():
             'reviewed_by': exp.get('reviewed_by', '—'),
             'reviewed_at': exp.get('reviewed_at', ''),
             'notes': exp.get('description', '—') or exp.get('expense_name', '—'),
+            'rejection_note': exp.get('review_note') or '',
             'days_pending': days_pending,
             'cat': 'expense',
             'payment_status': _claim_payment_status(exp),
@@ -25569,6 +25562,7 @@ def approvals():
                 'reviewed_by': req.get('reviewed_by', '—'),
                 'reviewed_at': req.get('reviewed_at', ''),
                 'notes': req.get('reason', '—'),
+                'rejection_note': req.get('review_note') or '',
                 'days_pending': days_pending,
                 'cat': 'timeoff'
             })
@@ -25600,6 +25594,7 @@ def approvals():
             'sent_back': sheet.get('status') == 'Draft' and sheet.get('sent_back_by'),
             'notes': sheet.get('submitted_at', '—')[:10] if sheet.get('submitted_at') else '—',
             'week_of': sheet.get('week_of', ''),
+            'rejection_note': sheet.get('rejection_notes') or '',
             'days_pending': days_pending,
             'cat': 'timesheet'
         })
@@ -25671,10 +25666,12 @@ def api_approval_time_off(req_id, action):
     if action not in ("approve", "reject"):
         return jsonify({"error": "Invalid action"}), 400
     new_status = "Approved" if action == "approve" else "Rejected"
+    data = request.get_json(silent=True) or {}
     fb_update(f"/time_off_requests/{req_id}", {
         "status":      new_status,
         "reviewed_by": session.get("user_name", ""),
         "reviewed_at": datetime.now(timezone.utc).isoformat(),
+        "review_note": (data.get("notes") or "").strip() if new_status == "Rejected" else "",
     })
     return jsonify({"success": True, "status": new_status})
 
@@ -25876,6 +25873,7 @@ def api_approval_medical(claim_id, action):
         "status":          status,
         "amount_approved": amt_approved if status == "Approved" else None,
         "admin_notes":     admin_notes,
+        "review_note":     (data.get("notes") or "").strip() if status == "Rejected" else "",
         "reviewed_by":     session.get("user_name", ""),
         "reviewed_at":     now_str,
         **_approval_payment_fields(old, status == "Approved"),
@@ -25884,6 +25882,51 @@ def api_approval_medical(claim_id, action):
     if status == "Approved" and old.get("payment_status") == "Paid":
         _record_medical_claim_expense(claim_id)
     return jsonify({"success": True, "status": status})
+
+
+# Delete a pending approval request (duplicate / submitted by mistake).
+# Only requests still waiting for review can be deleted; a copy is kept in
+# /deleted_approval_requests for reference.
+_APPROVAL_DELETE_PATHS = {
+    "timeoff":   ("/time_off_requests", ("Pending",)),
+    "expense":   ("/expenses", ("Pending",)),
+    "medical":   ("/medical_claims", ("Pending",)),
+    "timesheet": ("/timesheets", ("Submitted",)),
+}
+
+
+@app.route("/api/delete-approval-request/<kind>/<item_id>", methods=["POST"])
+@login_required
+def api_delete_approval_request(kind, item_id):
+    if normalize_role(session.get("user_role", "")) not in ("admin", "accountant"):
+        return jsonify({"error": "Admin access required"}), 403
+    if kind not in _APPROVAL_DELETE_PATHS or not item_id or "/" in item_id:
+        return jsonify({"error": "Invalid request"}), 400
+    base, pending_states = _APPROVAL_DELETE_PATHS[kind]
+    rec = fb_get(f"{base}/{item_id}")
+    if not isinstance(rec, dict) or not rec:
+        return jsonify({"error": "Request not found. It may already have been deleted."}), 404
+    if (rec.get("status") or pending_states[0]) not in pending_states:
+        return jsonify({"error": "Only requests waiting for approval can be deleted."}), 400
+    data = request.get_json(silent=True) or {}
+    archive = {k: v for k, v in rec.items() if k not in ("receipt_base64", "receipt_content")}
+    archive.update({
+        "kind":          kind,
+        "original_id":   item_id,
+        "deleted_by":    session.get("user_name") or session.get("user_email", ""),
+        "deleted_at":    datetime.now(timezone.utc).isoformat(),
+        "delete_reason": (data.get("notes") or "").strip(),
+    })
+    fb_update(f"/deleted_approval_requests/{kind}_{item_id}", archive)
+    fb_delete(f"{base}/{item_id}")
+    if kind == "expense":
+        fb_delete(f"/expense_receipts/{item_id}")
+    elif kind == "medical":
+        fb_delete(f"/medical_claim_receipts/{item_id}")
+        linked = fb_get(f"/expenses/{item_id}")
+        if isinstance(linked, dict) and linked.get("source") == "medical_claim":
+            fb_delete(f"/expenses/{item_id}")
+    return jsonify({"success": True})
 
 
 @app.route("/settings/company", methods=["POST"])
@@ -26316,7 +26359,6 @@ def user_new():
             "monthly_salary":  _safe_float(request.form.get("monthly_salary", 0)),
             "employee_type":   request.form.get("employee_type", "").strip(),
             "commission_rate": _safe_float(request.form.get("commission_rate", 0)),
-            "admin_set_pw":    _pw_encrypt(password),
             "password_changed_at": datetime.now(timezone.utc).isoformat(),
             "password_changed_by": session.get("user_email", ""),
             "created_at":     datetime.now(timezone.utc).isoformat(),

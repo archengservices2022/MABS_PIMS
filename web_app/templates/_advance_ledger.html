@@ -143,7 +143,7 @@
       <tbody id="alBody"></tbody>
     </table>
     <div class="al-foot">Showing <span id="alStart">0</span>–<span id="alEnd">0</span> of <span id="alTotal">0</span> entries</div>
-    <div class="al-pager">
+    <div class="al-pager" style="display:none;">
       <button type="button" id="alPrev" onclick="AdvLedger.goToPage(-1)">‹</button>
       <div style="display:flex;align-items:center;gap:8px;font-size:14px;">
         <input type="number" id="alPageInput" value="1" min="1" onchange="AdvLedger.goToPage(0, parseInt(this.value, 10))">
@@ -228,7 +228,7 @@
 <script>
 window.AdvLedger = (function () {
   const CUR = {{ currency_symbol|tojson }};
-  const PAGE_SIZE = 10;
+  const PAGE_SIZE = 1000000;  // show every entry on one page
   const $ = id => document.getElementById(id);
   const FIXED = {{ fixed_employee|tojson }};
   let LEDGER = { entries: [], employees: {} };

@@ -2351,7 +2351,7 @@ document.getElementById('editOwnProfileModal').addEventListener('show.bs.modal',
                 {% elif st == 'Rejected' %}
                   <span class="badge bg-danger" title="{{ e.get('review_note','') }}">Rejected</span>
                   {% if e.get('review_note') %}
-                  <div style="font-size:10px;color:#dc2626;margin-top:2px;">{{ e.review_note[:40] }}</div>
+                  <div class="text-danger" style="font-size:11px;max-width:240px;white-space:normal;margin-top:3px;"><strong>Reason:</strong> {{ e.review_note }}</div>
                   {% endif %}
                   {% if reviewed_at %}
                   <div class="text-muted small" style="margin-top:3px;">{{ reviewed_at[:10] | format_date }}</div>
@@ -2506,6 +2506,11 @@ document.getElementById('editOwnProfileModal').addEventListener('show.bs.modal',
                         onclick="openEmpExpenseReject('{{ e.firebase_id }}', '{{ e.submitted_by_name|replace("'","") }}')">
                   <i class="bi bi-x-lg"></i> Reject
                 </button>
+                <button type="button" class="btn btn-xs btn-outline-secondary"
+                        onclick="openDeleteRequest('expense', '{{ e.firebase_id }}', {{ (e.submitted_by_name or '')|tojson|forceescape }})"
+                        title="Delete (duplicate or submitted by mistake)">
+                  <i class="bi bi-trash"></i> Delete
+                </button>
               {% endif %}
             </div>
           </td>
@@ -2618,6 +2623,7 @@ document.getElementById('editOwnProfileModal').addEventListener('show.bs.modal',
               {% endif %}
             {% elif st == 'Rejected' %}
               <span class="badge bg-danger">Rejected</span>
+              {% if e.get('review_note') %}<div class="text-danger" style="font-size:11px;max-width:240px;white-space:normal;margin-top:3px;"><strong>Reason:</strong> {{ e.review_note }}</div>{% endif %}
               {% if reviewed_by %}
               <div class="text-muted small" style="font-size:11px;margin-top:4px;">by <strong>{{ reviewed_by }}</strong></div>
               {% if reviewed_at %}
@@ -2840,6 +2846,7 @@ document.getElementById('editOwnProfileModal').addEventListener('show.bs.modal',
                   <span class="badge bg-success">{{ cs }}</span>
                 {% elif cs == 'Rejected' %}
                   <span class="badge bg-danger">{{ cs }}</span>
+                  {% set _rn = c.get('review_note') or c.get('admin_notes') %}{% if _rn %}<div class="text-danger" style="font-size:12px;max-width:240px;white-space:normal;margin-top:3px;"><strong>Reason:</strong> {{ _rn }}</div>{% endif %}
                 {% else %}
                   <span class="badge" style="background:#fef9c3;color:#92400e;">{{ cs }}</span>
                 {% endif %}
@@ -2885,6 +2892,66 @@ document.getElementById('editOwnProfileModal').addEventListener('show.bs.modal',
         {% endif %}
       </div>
     </div>
+
+    <!-- Admin/Accountant: Pending Medical Approvals -->
+    {% if user_role in ('admin', 'accountant') %}
+    {% set pending_med_claims = (all_medical_claims or []) | selectattr('status', 'equalto', 'Pending') | list %}
+    <div class="col-12">
+      <div class="card-panel mt-3">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <h6 class="panel-title mb-0"><i class="bi bi-person-check me-1" style="color:#D97706;"></i>Pending Medical Approvals</h6>
+          {% if pending_med_claims %}<span class="badge bg-danger">{{ pending_med_claims|length }} pending</span>{% endif %}
+        </div>
+        {% if pending_med_claims %}
+        <div class="table-responsive">
+          <table class="table table-sm table-hover mb-0 align-middle" style="font-size:15px;">
+            <thead>
+              <tr>
+                <th>Employee</th><th style="white-space:nowrap;">Expense Date</th><th>Type</th><th>Provider</th><th>Description</th>
+                <th class="text-end">Claimed (₹)</th><th class="text-center">Receipt</th><th>Submitted On</th><th class="text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+            {% for c in pending_med_claims %}
+            <tr>
+              <td><strong>{{ c.employee_name or '—' }}</strong></td>
+              <td style="white-space:nowrap;">{{ c.claim_date | format_date }}</td>
+              <td>{{ c.expense_type or '—' }}</td>
+              <td class="text-muted">{{ c.provider or '—' }}</td>
+              <td class="text-muted small">{{ c.get('description') or '—' }}</td>
+              <td class="text-end fw-semibold">{{ currency_symbol }}{{ '%.2f'|format(c.amount_claimed|float) }}</td>
+              <td class="text-center">
+                {% if c.get('has_receipt') and c.get('firebase_id') %}
+                <a href="{{ url_for('medical_claim_receipt', claim_id=c.firebase_id) }}" target="_blank"
+                   class="btn btn-xs btn-outline-secondary" title="View receipt"><i class="bi bi-paperclip"></i></a>
+                {% else %}—{% endif %}
+              </td>
+              <td class="text-muted small">{{ c.get('submitted_at','') | format_date }}</td>
+              <td class="text-end text-nowrap">
+                <button class="btn btn-xs btn-outline-success"
+                        onclick="openMedReview('{{ c.firebase_id }}','{{ c.employee_name }}','{{ c.amount_claimed }}','approve')"
+                        title="Approve"><i class="bi bi-check-lg me-1"></i>Approve</button>
+                <button class="btn btn-xs btn-outline-danger ms-1"
+                        onclick="openMedReview('{{ c.firebase_id }}','{{ c.employee_name }}','{{ c.amount_claimed }}','reject')"
+                        title="Reject"><i class="bi bi-x-lg me-1"></i>Reject</button>
+                <button class="btn btn-xs btn-outline-secondary ms-1"
+                        onclick="openDeleteRequest('medical', '{{ c.firebase_id }}', {{ (c.employee_name or '')|tojson|forceescape }})"
+                        title="Delete (duplicate or submitted by mistake)"><i class="bi bi-trash me-1"></i>Delete</button>
+              </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-4">
+          <i class="bi bi-check-circle" style="font-size:32px;opacity:.3;"></i>
+          <div class="mt-2 small">No pending medical approvals.</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
 
     <!-- Admin/Accountant: All Claims (Full Width) -->
     {% if user_role in ('admin', 'accountant') %}
@@ -2949,6 +3016,7 @@ document.getElementById('editOwnProfileModal').addEventListener('show.bs.modal',
                   {% endif %}
                 {% elif cs == 'Rejected' %}
                   <span class="badge bg-danger">{{ cs }}</span>
+                  {% set _rn = c.get('review_note') or c.get('admin_notes') %}{% if _rn %}<div class="text-danger" style="font-size:12px;max-width:240px;white-space:normal;margin-top:3px;"><strong>Reason:</strong> {{ _rn }}</div>{% endif %}
                 {% else %}
                   <span class="badge" style="background:#fef9c3;color:#92400e;">{{ cs }}</span>
                 {% endif %}
@@ -2971,6 +3039,9 @@ document.getElementById('editOwnProfileModal').addEventListener('show.bs.modal',
                 <button class="btn btn-xs btn-outline-danger ms-1"
                         onclick="openMedReview('{{ c.firebase_id }}','{{ c.employee_name }}','{{ c.amount_claimed }}','reject')"
                         title="Reject"><i class="bi bi-x-lg me-1"></i>Reject</button>
+                <button class="btn btn-xs btn-outline-secondary ms-1"
+                        onclick="openDeleteRequest('medical', '{{ c.firebase_id }}', {{ (c.employee_name or '')|tojson|forceescape }})"
+                        title="Delete (duplicate or submitted by mistake)"><i class="bi bi-trash me-1"></i>Delete</button>
                 {% else %}
                 <span class="text-muted small me-1">{{ c.reviewed_by or '' }}</span>
                 {% if c.status == 'Approved' and c.get('firebase_id') %}
@@ -3035,8 +3106,8 @@ document.getElementById('editOwnProfileModal').addEventListener('show.bs.modal',
             <div class="form-text text-muted" style="font-size:11px;" id="medRateNote"></div>
           </div>
           <div class="mb-2">
-            <label class="form-label fw-semibold" style="font-size:12px;">Notes</label>
-            <input type="text" name="admin_notes" class="form-control form-control-sm"
+            <label class="form-label fw-semibold" style="font-size:12px;" id="medNotesLabel">Notes</label>
+            <input type="text" name="admin_notes" id="medNotesInput" class="form-control form-control-sm"
                    placeholder="Optional notes to employee">
           </div>
         </div>
@@ -3085,7 +3156,7 @@ document.getElementById('editOwnProfileModal').addEventListener('show.bs.modal',
 {% endblock %}
 
 {% block scripts %}
-{% if user_role in ('admin', 'accountant') %}{% include '_mark_paid_modal.html' %}{% endif %}
+{% if user_role in ('admin', 'accountant') %}{% include '_mark_paid_modal.html' %}{% include '_delete_request_modal.html' %}{% endif %}
 <script>
 // Live elapsed timer
 (function () {
@@ -3892,6 +3963,12 @@ window.openMedReview = function(claimId, empName, amtClaimed, action) {
     submitBtn.className = 'btn btn-sm btn-danger';
     submitBtn.textContent = 'Reject';
   }
+  const notesInput = document.getElementById('medNotesInput');
+  const notesLabel = document.getElementById('medNotesLabel');
+  notesInput.value = '';
+  notesInput.required = action !== 'approve';
+  notesLabel.innerHTML = action === 'approve' ? 'Notes' : 'Reason for rejection <span class="text-danger">*</span>';
+  notesInput.placeholder = action === 'approve' ? 'Optional notes to employee' : 'Why is this claim rejected?';
   new bootstrap.Modal(document.getElementById('medReviewModal')).show();
 };
 

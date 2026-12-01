@@ -1,0 +1,55 @@
+<!-- Delete a pending request (duplicate / submitted by mistake) -->
+<div class="modal fade" id="deleteRequestModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-trash me-2"></i>Delete request</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-2">Delete <strong id="drEmployee"></strong>'s <span id="drType"></span> request? Use this for duplicates or requests submitted by mistake.</p>
+        <label class="form-label" for="drNote">Reason <span class="text-muted">(optional)</span></label>
+        <input type="text" id="drNote" class="form-control" placeholder="e.g. Duplicate request">
+        <div class="alert alert-danger py-2 mt-2 mb-0 d-none" id="drError"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-sm btn-dark" id="drSave"><i class="bi bi-trash me-1"></i>Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var _dr = null;
+function openDeleteRequest(cat, id, name) {
+  _dr = { cat: cat, id: id };
+  document.getElementById('drEmployee').textContent = name || '';
+  document.getElementById('drType').textContent = { timeoff: 'time off', expense: 'expense', medical: 'medical claim', timesheet: 'timesheet' }[cat] || cat;
+  document.getElementById('drNote').value = '';
+  document.getElementById('drError').classList.add('d-none');
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('deleteRequestModal')).show();
+}
+document.addEventListener('DOMContentLoaded', function() {
+  var btn = document.getElementById('drSave');
+  if (!btn) return;
+  btn.addEventListener('click', function() {
+    if (!_dr) return;
+    var err = document.getElementById('drError');
+    btn.disabled = true;
+    fetch('/api/delete-approval-request/' + _dr.cat + '/' + _dr.id, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ notes: document.getElementById('drNote').value.trim() })
+    }).then(function(r) { return r.json(); }).then(function(data) {
+      btn.disabled = false;
+      if (!data.success) { err.textContent = data.error || 'Could not delete.'; err.classList.remove('d-none'); return; }
+      location.reload();
+    }).catch(function() {
+      btn.disabled = false;
+      err.textContent = 'Network error. Please try again.';
+      err.classList.remove('d-none');
+    });
+  });
+});
+</script>

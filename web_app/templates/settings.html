@@ -178,7 +178,7 @@
           </p>
           <p class="text-muted small">
             <i class="bi bi-key me-1"></i>"Forgot password" emails always use these login details, even when
-            Enable Email Sending is off, so new passwords show in Users straight away.
+            Enable Email Sending is off.
           </p>
           <form method="POST" action="{{ url_for('settings_email') }}">
             <div class="form-check form-switch mb-3">
@@ -485,15 +485,6 @@
                       {% endif %}
                     </div>
                     <div class="text-muted" style="font-size:11px;">{{ u.get('email','—') }}</div>
-                    {% if session.get('user_role') == 'admin' %}
-                    {% set _pw = '' if u.get('_pw_stale') else (u.get('admin_set_pw') | pw_plain) %}
-                    <div class="mt-1" style="font-size:12px;">
-                      <i class="bi bi-key me-1 text-muted"></i>
-                      {% if _pw %}<span class="font-monospace fw-semibold">{{ _pw }}</span>
-                      {% elif u.get('_pw_stale') %}<span class="text-muted fst-italic">changed by user, shows after next login</span>
-                      {% else %}<span class="text-muted fst-italic">shows after next login</span>{% endif %}
-                    </div>
-                    {% endif %}
                   </td>
                   <!-- Role (click the badge to change it — disabled for your own row,
                        so you can't accidentally demote yourself out of Settings) -->
