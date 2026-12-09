@@ -120,7 +120,7 @@
 
 <!-- Left panel -->
 <div class="login-left">
-  <div><div class="brand-logo" id="brandLogo"><img src="{{ url_for('company_logo') }}" alt="{{ company.name }}"
+  <div><div class="brand-logo" id="brandLogo"><img src="{{ url_for('static', filename=wide_logo) if wide_logo else url_for('company_logo') }}" alt="{{ company.name }}"
        onerror="document.getElementById('brandLogo').style.display='none';document.getElementById('brandName').style.display='block';"></div></div>
   <div class="brand-name" id="brandName" style="display:none;">{{ company.name }}</div>
   <div class="brand-sub">Project &amp; Invoice Management System</div>

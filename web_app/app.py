@@ -1985,7 +1985,11 @@ def login():
                         log.info("Login: %s (%s) pages=%s", email, role, custom_pages or "role-default")
                         return redirect(url_for(first_page(role, custom_pages)))
 
-    return render_template("login.html", error=error)
+    # Wide logo for the login page (static/<project>_logo_wide.png), if this project has one;
+    # otherwise the page shows the company logo from Settings.
+    _wide = f"{FIREBASE_PROJECT}_logo_wide.png"
+    wide_logo = _wide if (Path(app.static_folder) / _wide).is_file() else ""
+    return render_template("login.html", error=error, wide_logo=wide_logo)
 
 @app.route("/logout")
 def logout():
