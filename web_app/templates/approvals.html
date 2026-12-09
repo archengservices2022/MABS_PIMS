@@ -1147,4 +1147,100 @@ function confirmDeny() {
   submitPermissionRequest('deny', reason);
 }
 </script>
+<style>
+  .ap-pager { display:flex; align-items:center; width:100%; padding:12px 12px 4px; margin-top:12px; border-top:1px solid #e5e7eb; box-sizing:border-box; }
+  .ap-pager-center { display:flex; align-items:center; justify-content:center; gap:6px; flex:1; }
+  .ap-pager-right { display:flex; align-items:center; gap:3px; }
+  .ap-pager button { min-width:28px; height:28px; padding:0 7px; border:1px solid #d9e2ec; background:#fff; color:#2563eb; border-radius:3px; cursor:pointer; font-size:12px; line-height:26px; text-align:center; transition:all .15s ease; }
+  .ap-pager button:hover:not(:disabled):not(.active) { background:#f1f5f9; border-color:#b8c7d9; }
+  .ap-pager button.active { background:#0d6efd; border-color:#0d6efd; color:#fff; font-weight:600; cursor:default; }
+  .ap-pager button:disabled { opacity:.45; cursor:default; }
+  .ap-pager .ap-nav { font-size:16px; padding:0; }
+  .ap-pager input { width:42px; height:28px; padding:0 5px; border:1px solid #d9e2ec; border-radius:3px; text-align:center; font-size:12px; outline:none; }
+  .ap-pager .ap-of { font-size:12px; color:#64748b; }
+  .ap-pager .ap-dots { display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:28px; color:#64748b; font-size:12px; user-select:none; }
+</style>
+<script>
+// Page-by-page view (15 rows) for the History sub-tabs and Delete Requests.
+// Only shows/hides rows that are already on the page; nothing else changes.
+(function () {
+  var PER_PAGE = 15;
+  var TABLES = ['hist-timeoff', 'hist-expense', 'hist-medical', 'hist-timesheet', 'tab-delete'];
+
+  function setupPager(paneId) {
+    var pane = document.getElementById(paneId);
+    if (!pane) return;
+    var tbody = pane.querySelector('table tbody');
+    if (!tbody) return;
+    var rows = Array.prototype.filter.call(tbody.children, function (r) { return r.tagName === 'TR'; });
+    var totalPages = Math.ceil(rows.length / PER_PAGE);
+    if (totalPages <= 1) return;
+
+    var key = 'approvalsPage_' + paneId;
+    var page = parseInt(sessionStorage.getItem(key) || '1', 10);
+    if (!(page >= 1 && page <= totalPages)) page = 1;
+
+    var pager = document.createElement('div');
+    pager.className = 'ap-pager';
+    pager.innerHTML =
+      '<div class="ap-pager-center">' +
+        '<button type="button" class="ap-nav ap-prev" title="Previous">&lsaquo;</button>' +
+        '<input type="number" class="ap-input" min="1" max="' + totalPages + '">' +
+        '<span class="ap-of">of ' + totalPages + '</span>' +
+        '<button type="button" class="ap-nav ap-next" title="Next">&rsaquo;</button>' +
+      '</div>' +
+      '<div class="ap-pager-right"></div>';
+    var wrap = tbody.closest('.table-responsive') || tbody.closest('table');
+    wrap.parentNode.insertBefore(pager, wrap.nextSibling);
+
+    var input = pager.querySelector('.ap-input');
+    var prev = pager.querySelector('.ap-prev');
+    var next = pager.querySelector('.ap-next');
+    var nums = pager.querySelector('.ap-pager-right');
+
+    function pageList() {
+      if (totalPages <= 7) { var a = []; for (var i = 1; i <= totalPages; i++) a.push(i); return a; }
+      var list = [1], from = Math.max(2, page - 2), to = Math.min(totalPages - 1, page + 2);
+      if (from > 2) list.push('...');
+      for (var j = from; j <= to; j++) list.push(j);
+      if (to < totalPages - 1) list.push('...');
+      list.push(totalPages);
+      return list;
+    }
+
+    function render() {
+      var start = (page - 1) * PER_PAGE, end = start + PER_PAGE;
+      rows.forEach(function (r, i) { r.style.display = (i >= start && i < end) ? '' : 'none'; });
+      input.value = page;
+      prev.disabled = page <= 1;
+      next.disabled = page >= totalPages;
+      nums.innerHTML = '';
+      pageList().forEach(function (p) {
+        if (p === '...') { var s = document.createElement('span'); s.className = 'ap-dots'; s.textContent = '...'; nums.appendChild(s); return; }
+        var b = document.createElement('button');
+        b.type = 'button'; b.textContent = p;
+        if (p === page) b.className = 'active';
+        b.addEventListener('click', function () { go(p); });
+        nums.appendChild(b);
+      });
+      sessionStorage.setItem(key, page);
+    }
+
+    function go(p) {
+      p = parseInt(p, 10);
+      if (!(p >= 1 && p <= totalPages)) { input.value = page; return; }
+      page = p; render();
+    }
+
+    prev.addEventListener('click', function () { go(page - 1); });
+    next.addEventListener('click', function () { go(page + 1); });
+    input.addEventListener('change', function () { go(input.value); });
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(input.value); } });
+    render();
+  }
+
+  function init() { TABLES.forEach(setupPager); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
 {% endblock %}
