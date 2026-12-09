@@ -96,6 +96,7 @@
 
     label { font-size: 1.125rem; font-weight: 700; color: #111827; display: flex; align-items: center; gap: 0.625rem; margin-bottom: 0.5rem; }
     label i { -webkit-text-stroke: .5px #111827; color: #111827; font-size: 1.25rem; }
+    label .lbl-ico { width: 1.45rem; height: 1.45rem; flex-shrink: 0; }
 
     .form-control {
       background: #fff;
@@ -217,7 +218,7 @@
 
     <form id="signInForm" method="POST" action="{{ url_for('login') }}">
       <div style="margin-bottom:1.375rem;">
-        <label for="signInEmail"><i class="bi bi-envelope"></i> Email Address</label>
+        <label for="signInEmail"><svg class="lbl-ico" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg> Email Address</label>
         <input type="email" id="signInEmail" name="email" class="form-control"
                placeholder="your@email.com"
                value="{{ request.form.get('email','') }}"
@@ -225,7 +226,7 @@
       </div>
 
       <div style="margin-bottom:.875rem;">
-        <label for="pwField"><i class="bi bi-lock"></i> Password</label>
+        <label for="pwField"><svg class="lbl-ico" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10.5" width="16" height="11" rx="2.5"/><path d="M7.5 10.5V7a4.5 4.5 0 0 1 9 0v3.5"/><circle cx="12" cy="15" r="1.4" fill="#111827" stroke="none"/><path d="M12 15.5v2.5"/></svg> Password</label>
         <div class="pw-wrap">
           <input type="password" name="password" id="pwField"
                  class="form-control" placeholder="Enter your password"
