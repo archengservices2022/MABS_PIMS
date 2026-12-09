@@ -296,7 +296,7 @@ function handleDirectForgotPassword() {
   .then(data => {
     if (data.success) {
       bottomIcon.className = 'bi bi-check-circle-fill me-1';
-      bottomMsg.style.color = '#0b6bcb';
+      bottomMsg.style.color = '#16a34a';
       bottomText.innerHTML = data.message;
       bottomMsg.style.display = 'block';
     } else {
