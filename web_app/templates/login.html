@@ -8,111 +8,164 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
     body {
       font-family: 'Segoe UI', Inter, sans-serif;
-      height: 100vh;
+      min-height: 100vh;
       display: flex;
-      background: #f0f4f8;
+      background: #f3f7fc;
+      overflow-x: hidden;
     }
 
-    /* LEFT panel */
+    /* ---------- LEFT panel ---------- */
     .login-left {
-      width: 420px;
-      min-width: 320px;
-      background: linear-gradient(135deg, #00294A 0%, #003D6A 60%, #002D4F 100%);
+      position: relative;
+      width: 44%;
+      min-width: 420px;
+      max-width: 640px;
+      background: linear-gradient(160deg, #0b4f9c 0%, #0a3f80 45%, #072c5e 100%);
+      color: #fff;
       display: flex;
       flex-direction: column;
-      padding: 52px 44px 44px;
-      color: white;
+      padding: 56px 72px 40px 64px;
+      overflow: hidden;
+      z-index: 1;
     }
+    /* curved right edge */
+    .left-wave {
+      position: absolute; top: 0; right: -1px; height: 100%; width: 90px;
+      z-index: 2; pointer-events: none;
+    }
+    /* building wireframe + swoosh */
+    .left-art {
+      position: absolute; left: 0; bottom: 0; width: 100%; height: 46%;
+      z-index: 0; pointer-events: none;
+    }
+    .left-content { position: relative; z-index: 3; display: flex; flex-direction: column; height: 100%; }
+
     .brand-logo {
       display: inline-block;
-      max-width: 260px;
-      background: #FFFFFF;
-      border-radius: 12px;
-      padding: 14px 16px;
-      margin-bottom: 22px;
+      max-width: 300px;
+      background: #fff;
+      border-radius: 14px;
+      padding: 14px 20px;
+      margin-bottom: 34px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.18);
     }
-    /* Company logo from Settings: wide or square, never taller than 120px */
-    .brand-logo img { display: block; max-width: 100%; max-height: 120px; width: auto; height: auto; }
-    .brand-name { font-size: 22px; font-weight: 900; line-height: 1.3; }
-    .brand-sub  { color: rgba(255,255,255,.55); font-size: 16px; margin-top: 4px; }
-    .feature-list { margin-top: auto; margin-bottom: 24px; }
-    .feature-item {
-      color: rgba(255,255,255,.65);
-      font-size: 14px; font-weight: 600;
-      margin-bottom: 10px;
+    .brand-logo img { display: block; max-width: 100%; max-height: 110px; width: auto; height: auto; }
+    .brand-name { font-size: 26px; font-weight: 900; line-height: 1.3; margin-bottom: 18px; }
+    .brand-sub {
+      font-size: 26px; font-weight: 700; line-height: 1.3; color: #fff;
+      max-width: 380px;
     }
-    .feature-item::before { content: "+  "; }
-    .ver { color: rgba(255,255,255,.25); font-size: 13px; }
+    .brand-bar {
+      width: 90px; height: 4px; border-radius: 4px;
+      background: #38bdf8; margin: 18px 0 40px;
+    }
 
-    /* RIGHT panel */
+    .feature-list { display: flex; flex-direction: column; gap: 22px; }
+    .feature-item { display: flex; align-items: center; gap: 18px; font-size: 17px; font-weight: 500; color: #fff; }
+    .feature-icon {
+      width: 48px; height: 48px; flex-shrink: 0;
+      border-radius: 12px;
+      background: rgba(255,255,255,.10);
+      border: 1px solid rgba(255,255,255,.18);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 21px; color: #fff;
+    }
+    .ver { margin-top: auto; padding-top: 32px; color: rgba(255,255,255,.55); font-size: 13px; }
+
+    /* ---------- RIGHT panel ---------- */
     .login-right {
+      position: relative;
       flex: 1;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 32px;
+      padding: 40px 32px;
+      overflow: hidden;
     }
-    .login-card {
-      background: white;
-      border-radius: 14px;
-      border: 1px solid #dde3ec;
-      border-top: 4px solid #F5A623;
-      padding: 40px;
-      width: 100%;
-      max-width: 400px;
-      box-shadow: 0 4px 24px rgba(0,0,0,.07);
-    }
-    .card-title { font-size: 24px; font-weight: 900; color: #111827; margin-bottom: 4px; }
-    .card-sub   { font-size: 15px; color: #6b7280; margin-bottom: 28px; }
+    .right-waves { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 
-    label { font-size: 14px; font-weight: 700; color: #374151; display: block; margin-bottom: 5px; }
-    .form-control {
-      background: #f9fafb;
-      border: 1.5px solid #e5e7eb;
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 16px; color: #111827;
-      height: 44px;
-      transition: border-color .2s;
+    .login-card {
+      position: relative; z-index: 1;
+      background: #fff;
+      border-radius: 18px;
+      padding: 48px 48px 40px;
+      width: 100%;
+      max-width: 520px;
+      box-shadow: 0 20px 60px rgba(15, 50, 100, .12), 0 2px 8px rgba(15,50,100,.05);
+      overflow: hidden;
     }
+    .login-card::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 5px;
+      background: linear-gradient(90deg, #38bdf8 0%, #1d6fd6 100%);
+    }
+    .card-title { font-size: 36px; font-weight: 800; color: #111827; margin-bottom: 8px; }
+    .card-sub   { font-size: 16px; color: #6b7280; margin-bottom: 32px; }
+
+    label { font-size: 15px; font-weight: 700; color: #1f2937; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    label i { color: #374151; font-size: 16px; }
+
+    .form-control {
+      background: #fff;
+      border: 1.5px solid #d6dde8;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 16px; color: #111827;
+      height: 52px;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .form-control::placeholder { color: #9ca3af; }
     .form-control:focus {
-      border-color: #003D6A;
-      background: white;
-      box-shadow: none;
+      border-color: #1d6fd6;
+      box-shadow: 0 0 0 3px rgba(29,111,214,.12);
       outline: none;
     }
-    .input-group .form-control { border-right: none; border-radius: 8px 0 0 8px; }
-    .input-group .btn-eye {
-      border: 1.5px solid #e5e7eb;
-      border-left: none;
-      border-radius: 0 8px 8px 0;
-      background: #f9fafb; color: #6b7280;
+    .pw-wrap { position: relative; }
+    .pw-wrap .form-control { padding-right: 52px; }
+    .btn-eye {
+      position: absolute; top: 50%; right: 8px; transform: translateY(-50%);
+      background: none; border: none; color: #6b7280;
+      font-size: 19px; padding: 6px 10px; cursor: pointer;
     }
-    .input-group .btn-eye:hover { color: #374151; }
+    .btn-eye:hover { color: #111827; }
+
+    .forgot-link {
+      font-size: 15px; color: #0b6bcb; text-decoration: none; font-weight: 700; cursor: pointer;
+    }
+    .forgot-link:hover { text-decoration: underline; color: #0a5aad; }
 
     .btn-signin {
-      background: #003D6A; color: white;
+      background: linear-gradient(90deg, #0b6fd0 0%, #0a4f9e 55%, #062e5f 100%);
+      color: #fff;
       border: none; border-radius: 10px;
-      font-size: 15px; font-weight: 900;
-      height: 48px; width: 100%;
-      transition: background .2s;
+      font-size: 18px; font-weight: 700;
+      height: 60px; width: 100%;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      box-shadow: 0 8px 20px rgba(11, 79, 158, .28);
+      transition: filter .2s, transform .1s;
       cursor: pointer;
     }
-    .btn-signin:hover { background: #002D4F; }
+    .btn-signin i { font-size: 21px; }
+    .btn-signin:hover { filter: brightness(1.08); }
+    .btn-signin:active { transform: translateY(1px); }
 
     .error-box {
       background: #fef2f2; border: 1px solid #fecaca;
-      border-radius: 8px; padding: 10px 14px;
+      border-radius: 10px; padding: 10px 14px;
       color: #b91c1c; font-size: 15px; font-weight: 600;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
     }
-    .secured { text-align: center; color: #9ca3af; font-size: 13px; margin-top: 16px; }
 
+    @media (max-width: 900px) {
+      .login-left { min-width: 340px; padding: 44px 48px 32px 40px; }
+    }
     @media (max-width: 640px) {
       .login-left { display: none; }
       .login-right { padding: 16px; }
+      .login-card { padding: 36px 24px 28px; }
+      .card-title { font-size: 30px; }
     }
   </style>
 </head>
@@ -120,23 +173,63 @@
 
 <!-- Left panel -->
 <div class="login-left">
-  <div><div class="brand-logo" id="brandLogo"><img src="{{ url_for('static', filename=wide_logo) if wide_logo else url_for('company_logo') }}" alt="{{ company.name }}"
-       onerror="document.getElementById('brandLogo').style.display='none';document.getElementById('brandName').style.display='block';"></div></div>
-  <div class="brand-name" id="brandName" style="display:none;">{{ company.name }}</div>
-  <div class="brand-sub">Project &amp; Invoice Management System</div>
+  <!-- building wireframe + swoosh -->
+  <svg class="left-art" viewBox="0 0 600 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <g fill="none" stroke="rgba(120,190,255,.22)" stroke-width="1.4">
+      <!-- tall tower -->
+      <path d="M330 420 V120 L390 90 V420"/>
+      <path d="M390 90 L440 115 V420"/>
+      <path d="M330 150 L390 120 L440 145 M330 180 L390 150 L440 175 M330 210 L390 180 L440 205 M330 240 L390 210 L440 235 M330 270 L390 240 L440 265 M330 300 L390 270 L440 295 M330 330 L390 300 L440 325 M330 360 L390 330 L440 355 M330 390 L390 360 L440 385"/>
+      <path d="M350 110 V420 M370 100 V420 M405 98 V420 M422 106 V420"/>
+      <!-- mid building -->
+      <path d="M440 420 V200 L500 180 L560 200 V420"/>
+      <path d="M440 230 L500 210 L560 230 M440 260 L500 240 L560 260 M440 290 L500 270 L560 290 M440 320 L500 300 L560 320 M440 350 L500 330 L560 350 M440 380 L500 360 L560 380"/>
+      <path d="M470 190 V420 M500 180 V420 M530 190 V420"/>
+      <!-- low building -->
+      <path d="M240 420 V260 L290 245 L330 258"/>
+      <path d="M240 290 L290 275 L330 288 M240 320 L290 305 L330 318 M240 350 L290 335 L330 348 M240 380 L290 365 L330 378"/>
+      <path d="M265 252 V420 M290 245 V420"/>
+      <!-- crane -->
+      <path d="M180 420 V150 M180 160 H300 M180 160 L150 175 H180 M300 160 V200 M180 160 L215 160 M190 150 L250 160"/>
+    </g>
+    <!-- swoosh -->
+    <path d="M-20 400 C120 330 260 360 420 300 C500 270 560 250 640 250 L640 420 L-20 420 Z" fill="rgba(56,189,248,.10)"/>
+    <path d="M-20 420 C100 360 230 390 380 345 C470 318 560 300 640 300" fill="none" stroke="rgba(56,189,248,.45)" stroke-width="3"/>
+    <path d="M-20 420 C110 375 240 405 390 365 C480 340 560 325 640 325" fill="none" stroke="rgba(56,189,248,.25)" stroke-width="2"/>
+  </svg>
 
-  <div class="feature-list" style="margin-top: 48px;">
-    <div class="feature-item">Quote &amp; Project Management</div>
-    <div class="feature-item">Invoice Generation &amp; Tracking</div>
-    <div class="feature-item">Financial Overview &amp; Reports</div>
-    <div class="feature-item">Role-Based Access Control</div>
+  <!-- curved right edge -->
+  <svg class="left-wave" viewBox="0 0 90 1000" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M90 0 H55 C10 180 80 330 40 500 C5 650 70 820 30 1000 H90 Z" fill="#f3f7fc"/>
+    <path d="M55 0 C10 180 80 330 40 500 C5 650 70 820 30 1000" fill="none" stroke="rgba(56,189,248,.35)" stroke-width="2"/>
+  </svg>
+
+  <div class="left-content">
+    <div><div class="brand-logo" id="brandLogo"><img src="{{ url_for('static', filename=wide_logo) if wide_logo else url_for('company_logo') }}" alt="{{ company.name }}"
+         onerror="document.getElementById('brandLogo').style.display='none';document.getElementById('brandName').style.display='block';"></div></div>
+    <div class="brand-name" id="brandName" style="display:none;">{{ company.name }}</div>
+    <div class="brand-sub">Project &amp; Invoice Management System</div>
+    <div class="brand-bar"></div>
+
+    <div class="feature-list">
+      <div class="feature-item"><span class="feature-icon"><i class="bi bi-file-earmark-text"></i></span>Quote &amp; Project Management</div>
+      <div class="feature-item"><span class="feature-icon"><i class="bi bi-layers"></i></span>Invoice Generation &amp; Tracking</div>
+      <div class="feature-item"><span class="feature-icon"><i class="bi bi-bar-chart"></i></span>Financial Overview &amp; Reports</div>
+      <div class="feature-item"><span class="feature-icon"><i class="bi bi-people"></i></span>Role-Based Access Control</div>
+    </div>
+
+    <div class="ver">v2.1 &nbsp;|&nbsp; &copy; 2026 {{ company.name }}</div>
   </div>
-
-  <div class="ver">v2.1 &nbsp;·&nbsp; 2026 {{ company.name }}</div>
 </div>
 
 <!-- Right panel -->
 <div class="login-right">
+  <svg class="right-waves" viewBox="0 0 1000 800" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 640 C220 560 420 700 640 620 C800 560 900 600 1000 560 V800 H0 Z" fill="rgba(29,111,214,.05)"/>
+    <path d="M0 700 C250 630 450 760 680 690 C830 645 920 670 1000 640 V800 H0 Z" fill="rgba(56,189,248,.07)"/>
+    <path d="M1000 0 V180 C880 230 760 140 620 120 C760 60 880 40 1000 0 Z" fill="rgba(29,111,214,.04)"/>
+  </svg>
+
   <div class="login-card">
     <div class="card-title" id="cardTitle">Sign In</div>
     <div class="card-sub" id="cardSub">Enter your email and password to continue</div>
@@ -145,7 +238,7 @@
       {% if messages %}
         {% for category, message in messages %}
           {% if category == 'success' %}
-          <div style="background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 10px 14px; color: #166534; font-size: 15px; font-weight: 600; margin-bottom: 14px; display: flex; align-items: flex-start; gap: 8px;">
+          <div style="background: #f0fdf4; border: 1px solid #86efac; border-radius: 10px; padding: 10px 14px; color: #166534; font-size: 15px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: flex-start; gap: 8px;">
             <i class="bi bi-check-circle-fill" style="flex-shrink:0;margin-top:2px;"></i>
             <span>{{ message }}</span>
           </div>
@@ -158,7 +251,6 @@
       {% endif %}
     {% endwith %}
 
-
     {% if error %}
     <div class="error-box">
       <i class="bi bi-exclamation-circle-fill me-1"></i> {{ error }}
@@ -166,35 +258,31 @@
     {% endif %}
 
     <form id="signInForm" method="POST" action="{{ url_for('login') }}">
-      <div class="mb-3">
-        <label>Email Address</label>
+      <div class="mb-4">
+        <label for="signInEmail"><i class="bi bi-envelope"></i> Email Address</label>
         <input type="email" id="signInEmail" name="email" class="form-control"
                placeholder="your@email.com"
                value="{{ request.form.get('email','') }}"
                autocomplete="email" required>
       </div>
 
-      <div class="mb-2">
-        <label>Password</label>
-        <div class="input-group">
+      <div class="mb-3">
+        <label for="pwField"><i class="bi bi-lock"></i> Password</label>
+        <div class="pw-wrap">
           <input type="password" name="password" id="pwField"
                  class="form-control" placeholder="Enter your password"
                  autocomplete="current-password" required>
-          <button type="button" class="btn btn-eye" id="eyeBtn"
-                  onclick="togglePw()">
+          <button type="button" class="btn-eye" id="eyeBtn" onclick="togglePw()" aria-label="Show password">
             <i class="bi bi-eye" id="eyeIcon"></i>
           </button>
         </div>
       </div>
 
-      <div class="mb-3 text-end">
-        <a href="javascript:void(0)" onclick="handleDirectForgotPassword()"
-           style="font-size:15px;color:#003D6A;text-decoration:none;font-weight:600;cursor:pointer;">
-          Forgot password?
-        </a>
+      <div class="mb-4 text-end">
+        <a href="javascript:void(0)" onclick="handleDirectForgotPassword()" class="forgot-link">Forgot password?</a>
       </div>
 
-      <button type="submit" class="btn-signin">Sign In</button>
+      <button type="submit" class="btn-signin"><i class="bi bi-box-arrow-in-right"></i> Sign In</button>
     </form>
 
     <div id="bottomMessage" style="display:none;text-align:center;font-size:14px;margin-top:16px;font-weight:600;">
@@ -249,7 +337,7 @@ function handleDirectForgotPassword() {
   .then(data => {
     if (data.success) {
       bottomIcon.className = 'bi bi-check-circle-fill me-1';
-      bottomMsg.style.color = '#003D6A';
+      bottomMsg.style.color = '#0b6bcb';
       bottomText.innerHTML = data.message;
       bottomMsg.style.display = 'block';
     } else {
