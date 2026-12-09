@@ -136,8 +136,8 @@
 
     .error-box {
       background: #fef2f2; border: 1px solid #fecaca;
-      border-radius: 0.625rem; padding: 0.625rem 0.875rem;
-      color: #b91c1c; font-size: 0.9375rem; font-weight: 600;
+      border-radius: 0.625rem; padding: 0.8rem 1rem;
+      color: #b91c1c; font-size: 1.15rem; font-weight: 600;
       margin-bottom: 1rem;
     }
 
@@ -197,7 +197,7 @@
       {% if messages %}
         {% for category, message in messages %}
           {% if category == 'success' %}
-          <div style="background: #f0fdf4; border: 1px solid #86efac; border-radius: 10px; padding: 10px 14px; color: #166534; font-size: 15px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: flex-start; gap: 8px;">
+          <div style="background: #f0fdf4; border: 1px solid #86efac; border-radius: 10px; padding: 0.8rem 1rem; color: #166534; font-size: 1.15rem; font-weight: 600; margin-bottom: 16px; display: flex; align-items: flex-start; gap: 8px;">
             <i class="bi bi-check-circle-fill" style="flex-shrink:0;margin-top:2px;"></i>
             <span>{{ message }}</span>
           </div>
@@ -244,7 +244,7 @@
       <button type="submit" class="btn-signin"><i class="bi bi-box-arrow-in-right"></i> Sign In</button>
     </form>
 
-    <div id="bottomMessage" style="display:none;text-align:center;font-size:14px;margin-top:16px;font-weight:600;">
+    <div id="bottomMessage" style="display:none;text-align:center;font-size:1.1rem;margin-top:16px;font-weight:600;">
       <i id="bottomMessageIcon" class="bi me-1"></i>
       <span id="bottomMessageText"></span>
     </div>
