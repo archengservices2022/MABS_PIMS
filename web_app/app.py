@@ -1987,7 +1987,12 @@ def login():
 
     # Wide logo for the login page (static/<project>_logo_wide.png), if this project has one;
     # otherwise the page shows the company logo from Settings.
-    _wide = f"{FIREBASE_PROJECT}_logo_wide.png"
+    # Which company this server is: from the database it uses (works even when only
+    # FIREBASE_DB_URL is set), falling back to FIREBASE_PROJECT.
+    _login_project = next((k for k, v in _FIREBASE_CONFIG.items()
+                           if v["db_url"].rstrip("/") == (FIREBASE_DB_URL or "").rstrip("/")),
+                          FIREBASE_PROJECT)
+    _wide = f"{_login_project}_logo_wide.png"
     wide_logo = _wide if (Path(app.static_folder) / _wide).is_file() else ""
     return render_template("login.html", error=error, wide_logo=wide_logo)
 
