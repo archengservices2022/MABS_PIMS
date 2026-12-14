@@ -73,6 +73,33 @@
       #notifList::-webkit-scrollbar-track { background: transparent; }
       #notifList::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
     }
+    /* ══ Top header (icon, title + description, date pill) ══ */
+    :root { --topbar-h: 68px; }
+    .topbar { position: sticky; overflow: visible; padding: 0 22px 0 18px; gap: 14px;
+      background: linear-gradient(90deg, #ffffff 0%, #ffffff 45%, #f4fbf6 100%);
+      border-bottom: 1px solid #e8eef0; box-shadow: 0 2px 10px rgba(16,40,24,.05); }
+    .topbar-wave { position: absolute; top: 0; right: 0; width: 55%; height: 100%; pointer-events: none; z-index: 0; }
+    .topbar > *:not(.topbar-wave) { position: relative; z-index: 1; }
+    .topbar .sidebar-toggle { color: #1f2937; font-size: 26px; padding: 4px 6px; }
+    .topbar .sidebar-toggle:hover { background: #f1f5f9; color: #111827; }
+    .topbar-divider { width: 1px; height: 34px; background: #e5e7eb; flex-shrink: 0; }
+    .topbar-icon { color: #16a34a; font-size: 24px; line-height: 1; display: flex; align-items: center; flex-shrink: 0; }
+    .topbar-heading { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+    .topbar .topbar-title { flex: none; font-size: 20px; font-weight: 700; color: #111827; line-height: 1.2;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar-sub { font-size: 12.5px; color: #4b5563; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar .topbar-date { display: inline-flex; align-items: center; gap: 8px; background: #fff; color: #111827;
+      font-size: 14px; font-weight: 700; padding: 8px 14px; border: 1px solid #e5e7eb; border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+    .topbar .topbar-date i { font-size: 15px; color: #374151; }
+    .topbar .topbar-date { order: 2; }
+    .topbar .notif-btn { color: #1f2937; font-size: 21px; }
+    .topbar .notif-badge { top: -4px; right: -6px; font-size: 10.5px; border-radius: 10px; padding: 1px 6px; }
+    @media (max-width: 768px) {
+      .topbar-sub, .topbar-divider { display: none; }
+      .topbar .topbar-title { font-size: 17px; }
+      .topbar .topbar-date { display: none; }
+    }
     /* ══ Green sidebar (look only — links, permissions, collapse and mobile unchanged) ══ */
     .sidebar {
       background: linear-gradient(180deg, #0c7a33 0%, #087030 30%, #05591f 65%, #03461a 100%);
@@ -358,17 +385,56 @@
 <div class="main-wrapper">
 
   <!-- Topbar -->
+  {# Header icon + one-line description, chosen by the page's section #}
+  {% set _ep = request.endpoint or '' %}
+  {% set _tb = namespace(icon='bi-window', sub='') %}
+  {% for _pre, _icon, _sub in [
+      ('sales_dashboard', 'bi-speedometer2', 'Your sales pipeline, quotes, and commissions at a glance.'),
+      ('dashboard', 'bi-grid-1x2', 'Overview of revenue, expenses, and projects at a glance.'),
+      ('quote', 'bi-file-earmark-text', 'Create, track, and convert quotes into projects.'),
+      ('project', 'bi-briefcase', 'Manage all projects, contracts, and payments in one place.'),
+      ('co_', 'bi-briefcase', 'Manage all projects, contracts, and payments in one place.'),
+      ('invoic', 'bi-receipt', 'Create, send, and track invoices and payments.'),
+      ('payment', 'bi-receipt', 'Create, send, and track invoices and payments.'),
+      ('client', 'bi-people', 'Manage clients, contacts, and statements.'),
+      ('financial', 'bi-bar-chart-line', 'Track revenue, expenses, and accounts receivable.'),
+      ('expense', 'bi-bar-chart-line', 'Track revenue, expenses, and accounts receivable.'),
+      ('view_expense', 'bi-bar-chart-line', 'Track revenue, expenses, and accounts receivable.'),
+      ('commission', 'bi-bar-chart-line', 'Track revenue, expenses, and accounts receivable.'),
+      ('bank_statement', 'bi-bar-chart-line', 'Track revenue, expenses, and accounts receivable.'),
+      ('tax_payment', 'bi-bar-chart-line', 'Track revenue, expenses, and accounts receivable.'),
+      ('timesheet', 'bi-calendar-week', 'Submit and review employee timesheets.'),
+      ('payroll', 'bi-cash-coin', 'Manage salaries, payments, and payroll history.'),
+      ('review', 'bi-clipboard-check', 'Create and track performance reviews.'),
+      ('medical_claim', 'bi-heart-pulse', 'Submit and track medical claims.'),
+      ('employee', 'bi-person-badge', 'Manage your team, profiles, and employee records.'),
+      ('advance', 'bi-person-badge', 'Manage your team, profiles, and employee records.'),
+      ('approvals', 'bi-check2-circle', 'Review time off, expenses, medical claims, and timesheets.'),
+      ('settings', 'bi-gear', 'Manage company details, users, and preferences.'),
+    ] %}
+    {% if _tb.sub == '' and _ep.startswith(_pre) %}{% set _tb.icon = _icon %}{% set _tb.sub = _sub %}{% endif %}
+  {% endfor %}
   <header class="topbar">
+    <svg class="topbar-wave" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M150 0 C230 30 300 70 420 80 L600 80 L600 0 Z" fill="rgba(220,245,228,.55)"/>
+      <path d="M210 0 C280 35 350 62 470 80" fill="none" stroke="rgba(120,210,150,.35)" stroke-width="14"/>
+      <path d="M250 0 C320 30 400 58 540 80" fill="none" stroke="rgba(170,230,190,.35)" stroke-width="8"/>
+    </svg>
     <button class="sidebar-toggle" id="sidebarToggle">
       <i class="bi bi-list"></i>
     </button>
-    <div class="topbar-title">{% block page_title %}{% endblock %}</div>
+    <span class="topbar-divider"></span>
+    <span class="topbar-icon"><i class="bi {{ _tb.icon }}"></i></span>
+    <div class="topbar-heading">
+      <div class="topbar-title">{% block page_title %}{% endblock %}</div>
+      {% if _tb.sub %}<div class="topbar-sub">{{ _tb.sub }}</div>{% endif %}
+    </div>
     <div class="topbar-right d-flex align-items-center gap-3">
-      <span class="topbar-date">{{ now.strftime('%b %d, %Y') }}</span>
+      <span class="topbar-date"><i class="bi bi-calendar3"></i>{{ now.strftime('%b %d, %Y') }}</span>
       <!-- Notification Bell -->
       <div class="notif-bell" id="notifBell">
         <button class="notif-btn" id="notifBtn" onclick="toggleNotifDropdown(event)" title="Notifications">
-          <i class="bi bi-bell-fill"></i>
+          <i class="bi bi-bell"></i>
           <span class="notif-badge d-none" id="notifBadge">0</span>
         </button>
         <div class="notif-dropdown d-none" id="notifDropdown">
