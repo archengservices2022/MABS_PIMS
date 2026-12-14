@@ -413,6 +413,13 @@
     ] %}
     {% if _tb.sub == '' and _ep.startswith(_pre) %}{% set _tb.icon = _icon %}{% set _tb.sub = _sub %}{% endif %}
   {% endfor %}
+  {# Engineers and other non-admin roles see their own records on these pages #}
+  {% if (user_role or '') | lower | trim not in ('admin', 'accountant') %}
+    {% if _ep.startswith('employee') or _ep.startswith('advance') %}{% set _tb.sub = 'View your profile, time off, expenses, medical claims, and reviews.' %}
+    {% elif _ep.startswith('timesheet') %}{% set _tb.sub = 'Submit and track your own timesheets.' %}
+    {% elif _ep.startswith('review') %}{% set _tb.sub = 'View and complete your performance reviews.' %}
+    {% endif %}
+  {% endif %}
   <header class="topbar">
     <svg class="topbar-wave" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true">
       <path d="M150 0 C230 30 300 70 420 80 L600 80 L600 0 Z" fill="rgba(220,245,228,.55)"/>
