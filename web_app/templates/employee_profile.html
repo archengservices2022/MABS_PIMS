@@ -308,6 +308,20 @@
 .ep-wide .ep-mini-grid { margin-bottom:14px; }
 .ep-wide .ep-mini-3 .ep-row .lbl { flex-basis:150px; font-size:13px; }
 .ep-wide .ep-mini-3 .ep-row .val { font-size:13.5px; }
+
+/* Personal tab: Personal + Contact cards stretch to end level with Quick Info */
+@media (min-width:1101px){
+  .ep-layout { align-items:stretch; }
+  .ep-layout > div:last-child { display:flex; flex-direction:column; }
+  .ep-layout .ep-pane.active[data-pane="personal"] { flex:1 1 auto; display:flex; flex-direction:column; }
+  .ep-layout .ep-pane[data-pane="personal"] > .ep-section { flex:1 1 auto; display:flex; flex-direction:column; }
+  .ep-layout .ep-pane[data-pane="personal"] > .ep-section:last-child { margin-bottom:0; }
+  .ep-layout .ep-pane[data-pane="personal"] > .ep-section > .ep-sec-body { flex:1 1 auto; display:flex; flex-direction:column; }
+  .ep-layout .ep-pane[data-pane="personal"] > .ep-section:not(.editing) .ep-view { flex:1 1 auto; display:flex; }
+  .ep-layout .ep-pane[data-pane="personal"] .ep-view > .ep-grid { flex:1 1 auto; align-content:space-evenly; }
+  .ep-layout > div:first-child { display:flex; flex-direction:column; }
+  .ep-layout > div:first-child > .ep-quick { flex:1 1 auto; }
+}
 </style>
 
 {# ── helpers ─────────────────────────────────────────────────────────────── #}
