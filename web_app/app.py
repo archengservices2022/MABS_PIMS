@@ -22474,7 +22474,7 @@ def employee_profile_pdf(uid):
     try:
         from reportlab.lib.pagesizes import A4
         from reportlab.platypus import (Table, TableStyle, Paragraph, Spacer, Image, CondPageBreak,
-                                        BaseDocTemplate, PageTemplate, Frame, KeepTogether)
+                                        BaseDocTemplate, PageTemplate, Frame, KeepTogether, NextPageTemplate)
         from reportlab.lib.styles import ParagraphStyle
         from reportlab.lib.enums import TA_RIGHT, TA_CENTER, TA_LEFT
         from reportlab.lib import colors
@@ -22505,8 +22505,10 @@ def employee_profile_pdf(uid):
     buf = _io.BytesIO()
     doc = BaseDocTemplate(buf, pagesize=A4, leftMargin=M, rightMargin=M, topMargin=TOP, bottomMargin=BOTTOM,
                           title=f"Employee Profile - {data.get('name') or ''}", author=co.get("name", ""))
-    doc.addPageTemplates([PageTemplate(id="p", frames=[Frame(M, BOTTOM, CW, PH - TOP - BOTTOM, id="f",
-                                                             leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)])])
+    TOP_FIRST = M   # page 1 has no running header, so the banner sits right at the margin
+    _fpad = dict(leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
+    doc.addPageTemplates([PageTemplate(id="first", frames=[Frame(M, BOTTOM, CW, PH - TOP_FIRST - BOTTOM, id="f1", **_fpad)]),
+                          PageTemplate(id="later", frames=[Frame(M, BOTTOM, CW, PH - TOP - BOTTOM, id="f2", **_fpad)])])
 
     # ── Palette (matches the web app's green theme) ──
     G_DARK = colors.HexColor("#14532D")
@@ -22909,6 +22911,7 @@ def employee_profile_pdf(uid):
     band.add(String(CW - 16, bh - 51, datetime.now(COMPANY_TZ).strftime("%B %d, %Y"), fontName="Helvetica-Bold",
                     fontSize=11.5, fillColor=colors.white, textAnchor="end"))
     elems.append(band)
+    elems.append(NextPageTemplate("later"))
     elems.append(Spacer(1, 10))
 
     # ════════════════ Identity card ════════════════
