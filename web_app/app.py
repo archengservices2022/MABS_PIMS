@@ -21888,6 +21888,10 @@ def employee_profile(uid):
     _old_mfs = ((details.get("banking") or {}).get("mobile_banking") or "").strip()
     if _old_mfs and not (details.get("digital_payment") or {}).get("mfs_number"):
         details = dict(details, digital_payment=dict(details.get("digital_payment") or {}, mfs_number=_old_mfs))
+    # Salary Payment Method moved from Bank Information to Digital Payment Information
+    _old_pm = ((details.get("banking") or {}).get("payment_method") or "").strip()
+    if _old_pm and not (details.get("digital_payment") or {}).get("payment_method"):
+        details = dict(details, digital_payment=dict(details.get("digital_payment") or {}, payment_method=_old_pm))
 
     # Required-documents checklist
     # Show documents saved under the old category names with the new names
@@ -21996,9 +22000,6 @@ EMP_DETAIL_SECTIONS = {
         ("account_number", "Account Number", "text", ""),
         ("routing_number", "Routing Number", "text", ""),
         ("account_type", "Account Type", "select", "Savings,Current,Salary,Checking"),
-        ("swift_code", "SWIFT Code", "text", ""),
-        ("payment_method", "Salary Payment Method", "select",
-         "Bank Transfer,bKash,Nagad,Rocket,Direct Deposit (ACH),Cheque,Cash"),
     ],
     # Mobile financial services (Bangladesh)
     "digital_payment": [
@@ -22006,6 +22007,8 @@ EMP_DETAIL_SECTIONS = {
         ("mfs_account_name", "Account Holder Name", "text", ""),
         ("mfs_number", "Mobile Account Number", "tel", ""),
         ("mfs_account_type", "Account Type", "select", "Personal,Merchant"),
+        ("payment_method", "Salary Payment Method", "select",
+         "Bank Transfer,bKash,Nagad,Rocket,Direct Deposit (ACH),Cheque,Cash"),
     ],
 }
 # List sections: each entry is a small record; columns shown in the table / form.
