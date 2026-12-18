@@ -1096,11 +1096,6 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
                   {% if _n > 1 %}<button type="button" class="ep-check-count" onclick="epShowDocs({{ c | tojson | forceescape }})" title="Show all {{ _n }} files">{{ _n }} files</button>{% endif %}
                   <a class="btn btn-xs btn-outline-primary" href="{{ _vu }}" target="_blank" title="View"><i class="bi bi-eye"></i></a>
                   <a class="btn btn-xs btn-outline-teal" href="{{ _vu }}&download=1" title="Download"><i class="bi bi-download"></i></a>
-                  {% if can_edit.get('documents') %}
-                    {% if c == 'Profile Photograph' %}<button type="button" class="btn btn-xs btn-outline-secondary" title="Change" onclick="document.getElementById('epPhotoInput').click()"><i class="bi bi-pencil"></i></button>
-                    {% elif c == 'Digital Signature' %}<button type="button" class="btn btn-xs btn-outline-secondary" title="Change" onclick="epOpenTab('personal'); epOpenSignPad()"><i class="bi bi-pencil"></i></button>
-                    {% elif is_admin or _d.get('uploaded_by_uid') == viewer_uid %}<button type="button" class="btn btn-xs btn-outline-secondary" title="Edit / replace" onclick="epEditDocId('{{ _d.id }}')"><i class="bi bi-pencil"></i></button>{% endif %}
-                  {% endif %}
                 {% elif can_edit.get('documents') %}
                   {% if c == 'Profile Photograph' %}<button type="button" class="ep-check-up" onclick="document.getElementById('epPhotoInput').click()"><i class="bi bi-upload"></i> Upload</button>
                   {% elif c == 'Digital Signature' %}<button type="button" class="ep-check-up" onclick="epOpenTab('personal'); epOpenSignPad()"><i class="bi bi-pen"></i> Add</button>
