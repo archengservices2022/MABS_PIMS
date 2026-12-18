@@ -22598,7 +22598,7 @@ def employee_profile_pdf(uid):
         "card": 0xf2db, "sign": 0xf547, "wallet": 0xf615, "vibrate": 0xf4e5, "shop": 0xf543, "cash": 0xf632,
         "pen": 0xf4c7, "file": 0xf38a, "chart": 0xf17a, "coin": 0xf634, "hourglass": 0xf41f, "db": 0xf8be,
         "gift": 0xf3eb, "layers": 0xf459, "cal2": 0xf1f7, "folder": 0xf3d1, "pulse": 0xf76e, "star": 0xf586,
-        "check": 0xf26a, "info": 0xf430, "lines": 0xf4db, "stack": 0xf246, "history": 0xf292, "list": 0xf473,
+        "check": 0xf26a, "gear": 0xf3e2, "lockf": 0xf47a, "files": 0xf3c2, "info": 0xf430, "lines": 0xf4db, "stack": 0xf246, "history": 0xf292, "list": 0xf473,
     }
 
     def I(name, color="#15803D", size=None):
@@ -22627,21 +22627,56 @@ def employee_profile_pdf(uid):
     elems = []
 
     # ── Building blocks ──
-    def section(title, icon=None, note=None):
-        """Green title bar (white icon + upper-case title) opening each profile tab."""
+    from reportlab.platypus import Flowable as _Flowable
+
+    class _SectionBar(_Flowable):
+        """Teal gradient bar: white icon + upper-case title, optional white pill note on the right."""
+        def __init__(self, title, icon=None, note=None, note_icon=None, height=24):
+            super().__init__()
+            self.title, self.icon, self.note, self.note_icon, self.h = title, icon, note, note_icon, height
+
+        def wrap(self, aW, aH):
+            self.w = aW
+            return aW, self.h
+
+        def draw(self):
+            c, w, h = self.canv, self.w, self.h
+            c.saveState()
+            p = c.beginPath()
+            p.roundRect(0, 0, w, h, 5)
+            c.clipPath(p, stroke=0, fill=0)
+            c.linearGradient(0, 0, w, 0, (colors.HexColor("#13586E"), colors.HexColor("#2E8FA5"), colors.HexColor("#4BA7B8")),
+                             positions=(0, 0.6, 1), extend=True)
+            c.restoreState()
+            x = 12
+            if self.icon and _ICON_FONT and self.icon in _IC:
+                c.setFillColor(colors.white)
+                c.setFont(_ICON_FONT, 12)
+                c.drawString(x, h / 2 - 4.3, chr(_IC[self.icon]))
+                x += 22
+            c.setFillColor(colors.white)
+            c.setFont("Helvetica-Bold", 11.5)
+            c.drawString(x, h / 2 - 4, self.title.upper())
+            if self.note:
+                fs = 7.6
+                tw = stringWidth(self.note, "Helvetica-Bold", fs)
+                iw = 11 if (self.note_icon and _ICON_FONT and self.note_icon in _IC) else 0
+                pw, ph = tw + iw + 16, 15
+                px, py = w - 9 - pw, (h - ph) / 2
+                c.setFillColor(colors.white)
+                c.roundRect(px, py, pw, ph, 4, stroke=0, fill=1)
+                c.setFillColor(colors.HexColor("#142D50"))
+                if iw:
+                    c.setFont(_ICON_FONT, 8)
+                    c.drawString(px + 8, py + 4.3, chr(_IC[self.note_icon]))
+                c.setFont("Helvetica-Bold", fs)
+                c.drawString(px + 8 + iw, py + 4.6, self.note)
+
+    def section(title, icon=None, note=None, note_icon=None):
+        """Teal gradient title bar opening each profile tab."""
         elems.append(CondPageBreak(1.6 * inch))
-        cells = [Paragraph((I(icon, "#FFFFFF", 12) + "&nbsp;&nbsp;&nbsp;" if icon else "") + esc(title).upper(), s_sec),
-                 Paragraph(esc(note) if note else "", s_secn)]
-        t = Table([cells], colWidths=[CW * 0.62, CW * 0.38])
-        t.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, -1), G),
-            ("ROUNDEDCORNERS", [5, 5, 5, 5]),
-            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-            ("LEFTPADDING", (0, 0), (0, 0), 12), ("RIGHTPADDING", (-1, 0), (-1, 0), 12),
-        ]))
         elems.append(Spacer(1, 12))
-        elems.append(t)
+        elems.append(_SectionBar(title, icon, note, note_icon))
         elems.append(Spacer(1, 7))
 
     def subhead(title, note=None, width=None, icon=None):
@@ -23005,12 +23040,11 @@ def employee_profile_pdf(uid):
                             ("RIGHTPADDING", (0, 0), (0, 0), 10), ("RIGHTPADDING", (1, 0), (1, 0), 0),
                             ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
     elems.append(pt)
-    elems.append(Spacer(1, 8))
-    elems.append(KeepTogether([subhead("Contact & Address", icon="geo"), Spacer(1, 5),
-                               kv_rows(section_pairs("contact", [("mail", "Work Email", esc(data.get("email")))]))]))
+    section("Contact & Address", "geo")
+    elems.append(kv_rows(section_pairs("contact", [("mail", "Work Email", esc(data.get("email")))])))
 
     # ════════════════ 2. Employment ════════════════
-    section("Employment", "brief", "Managed by Admin")
+    section("Employment", "brief", "Managed by Admin", "gear")
     elems.append(kv_rows(section_pairs("employment"), icons=False))
     elems.append(Spacer(1, 8))
     acct = [(None, "Status", esc(status)), (None, "System Role", esc((data.get("role") or "").title() or "—")),
@@ -23028,7 +23062,7 @@ def employee_profile_pdf(uid):
     edu = [r for r in (details.get("education") or []) if isinstance(r, dict) and any(r.values())]
     exp = [r for r in (details.get("experience") or []) if isinstance(r, dict) and any(r.values())]
     section("Education & Experience", "grad",
-            f"Total experience: {extras['total_experience']}" if extras["total_experience"] else None)
+            f"Total Experience: {extras['total_experience']}" if extras["total_experience"] else None, "hourglass")
     elems.append(subhead("Education", icon="grad", note=f"{len(edu)} record{'s' if len(edu) != 1 else ''}"))
     elems.append(Spacer(1, 6))
     elems.append(table(["#", "Degree / Level", "Group / Major", "Institution", "Board / State", "Country", "Year", "Result"],
@@ -23080,7 +23114,7 @@ def employee_profile_pdf(uid):
 
     # ════════════════ 5. Banking ════════════════
     elems.append(CondPageBreak(4.2 * inch))   # keep the banking tab on one page
-    section("Banking & Payment", "bank", "Confidential")
+    section("Banking & Payment", "bank", "Confidential", "lockf")
     elems.append(stat_tiles([
         ("cash", "Last Salary Payment", money(data.get("last_salary_payment") or 0), "green"),
         ("receipt", "Pay Type", data.get("last_salary_type") or data.get("salary_type") or "—", "blue"),
@@ -23101,7 +23135,7 @@ def employee_profile_pdf(uid):
     # ════════════════ 6. Documents ════════════════
     n_files = len(documents) + (1 if details.get("photo_version") else 0) + (1 if details.get("signature_version") else 0)
     have_req = sum(1 for c in EMP_DOC_REQUIRED if doc_have.get(c))
-    section("Documents", "file", f"{have_req} of {len(EMP_DOC_REQUIRED)} required  ·  {n_files} file{'s' if n_files != 1 else ''}")
+    section("Documents", "file", note_icon="files", note=f"{have_req} of {len(EMP_DOC_REQUIRED)} required  ·  {n_files} file{'s' if n_files != 1 else ''}")
     elems.append(subhead("Required Documents Checklist", icon="list"))
     elems.append(Spacer(1, 6))
     chk = []
@@ -23301,8 +23335,8 @@ def employee_profile_pdf(uid):
         def _furniture(self, total):
             n = self.getPageNumber()
             if n > 1:
-                self.setFillColor(G)
-                self.rect(M, PH - 0.36 * inch, CW, 0.26 * inch, stroke=0, fill=1)
+                self.setFillColor(colors.HexColor("#142D50"))
+                self.roundRect(M, PH - 0.36 * inch, CW, 0.26 * inch, 4, stroke=0, fill=1)
                 self.setFillColor(colors.white)
                 self.setFont("Helvetica-Bold", 8.5)
                 self.drawString(M + 10, PH - 0.36 * inch + 6.5, f"EMPLOYEE PROFILE  ·  {emp_name}")
