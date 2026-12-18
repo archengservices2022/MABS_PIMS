@@ -395,6 +395,7 @@
 .ep-term-btn.reactivate { border-color:#bbf7d0; color:#15803d; }
 .ep-term-btn.reactivate:hover { background:#f0fdf4; border-color:#16a34a; }
 .ep-section.editing .ep-term-btn { display:none; }
+.ep-profile .ep-edit-profile { margin-top:12px; }
 </style>
 
 {# ── helpers ─────────────────────────────────────────────────────────────── #}
@@ -582,11 +583,6 @@
       <div class="ep-empid" data-bind="emp_id">{{ emp_id }}</div>
       <div class="ep-desig" data-bind="title">{{ title or role|capitalize or '—' }}</div>
       <div><span class="ep-dept" data-bind="department">{{ dept }}</span></div>
-      <div class="ep-contact-btns no-print">
-        <a {% if phone %}href="tel:{{ phone }}"{% endif %} class="{{ '' if phone else 'disabled' }}" title="{{ 'Call ' ~ phone if phone else 'No phone number' }}" data-bind-href="phone"><i class="bi bi-telephone"></i></a>
-        <a {% if email %}href="mailto:{{ email }}"{% endif %} class="{{ '' if email else 'disabled' }}" title="{{ 'Email ' ~ email if email else 'No email' }}"><i class="bi bi-envelope"></i></a>
-        <a href="#overview" onclick="epOpenTab('overview'); return false;" title="Timesheets, time off and activity"><i class="bi bi-calendar-week"></i></a>
-      </div>
       {% if can_edit.get('personal') %}
       <button type="button" class="btn-ep ep-edit-profile no-print" onclick="epOpenTab('personal', true)"><i class="bi bi-pencil-fill"></i> Edit Profile</button>
       {% endif %}
