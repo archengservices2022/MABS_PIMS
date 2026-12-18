@@ -462,6 +462,23 @@
 .ep-check-btn:hover { background:#f0fdf4; }
 .ep-check-btn.ghost { border-color:#e2e8f0; color:#475569; }
 .ep-check-done { font-size:11.5px; color:#15803d; font-weight:600; }
+
+/* Education / experience row icons */
+.ep-rwrap { display:flex; align-items:flex-start; gap:10px; }
+.ep-rico { width:32px; height:32px; border-radius:9px; display:inline-flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0; }
+.ep-rico.phd { background:#fef3c7; color:#b45309; }
+.ep-rico.pg { background:#ede9fe; color:#6d28d9; }
+.ep-rico.ug { background:#dbeafe; color:#1d4ed8; }
+.ep-rico.dip { background:#cffafe; color:#0e7490; }
+.ep-rico.hs { background:#fce7f3; color:#be185d; }
+.ep-rico.sc { background:#ffedd5; color:#c2410c; }
+.ep-rico.ot { background:#f1f5f9; color:#475569; }
+.ep-rico.now { background:#dcfce7; color:#15803d; }
+.ep-rico.past { background:#f1f5f9; color:#475569; }
+.ep-rico.in { background:#e0f2fe; color:#0369a1; }
+.ep-rico.fr { background:#ede9fe; color:#6d28d9; }
+.ep-rico.ct { background:#fef3c7; color:#b45309; }
+.ep-rico.pt { background:#fce7f3; color:#be185d; }
 </style>
 
 {# ── helpers ─────────────────────────────────────────────────────────────── #}
@@ -1634,12 +1651,32 @@
   }
   function sub(t) { return t ? '<div class="ep-lsub">' + esc(t) + '</div>' : ''; }
   function flag(c) { c = epCountry(c); return c === 'Bangladesh' ? '<span class="ep-cc bd">BD</span>' : (c === 'United States' ? '<span class="ep-cc us">US</span>' : ''); }
+  // Row icons: chosen from the degree level / kind of job (different from the card header icons)
+  function eduIcon(d) {
+    d = (d || '').toLowerCase();
+    if (/ph\.?\s?d|doctor/.test(d)) return ['bi-trophy-fill', 'phd'];
+    if (/master|^m\.?\s?(sc|s|a|tech|e|eng|ba|bs|phil|com)\b|mba|mtech|msc|\bma\b|\bms\b/.test(d)) return ['bi-award-fill', 'pg'];
+    if (/bachelor|honou?rs|^b\.?\s?(sc|s|a|tech|e|eng|ba|com|bs)\b|btech|bsc|bba|mbbs|llb|\bba\b|\bbs\b|degree/.test(d)) return ['bi-patch-check-fill', 'ug'];
+    if (/diploma|polytechnic|associate|certificate/.test(d)) return ['bi-file-earmark-medical-fill', 'dip'];
+    if (/hsc|inter|alim|12|higher secondary|a.?level|high school|grade 12/.test(d)) return ['bi-journal-bookmark-fill', 'hs'];
+    if (/ssc|dakhil|10|secondary|o.?level|matric|school/.test(d)) return ['bi-book-fill', 'sc'];
+    return ['bi-journal-text', 'ot'];
+  }
+  function expIcon(r) {
+    var t = (r.employment_type || '').toLowerCase();
+    if (/intern/.test(t)) return ['bi-person-workspace', 'in'];
+    if (/freelance/.test(t)) return ['bi-laptop', 'fr'];
+    if (/contract/.test(t)) return ['bi-file-earmark-text-fill', 'ct'];
+    if (/part/.test(t)) return ['bi-clock-history', 'pt'];
+    return [r.to_date ? 'bi-briefcase' : 'bi-briefcase-fill', r.to_date ? 'past' : 'now'];
+  }
+  function ico(a, title) { return '<span class="ep-rico ' + a[1] + '" title="' + esc(title || '') + '"><i class="bi ' + a[0] + '"></i></span>'; }
   var RENDER = {
     education: {
       head: ['Degree / Level', 'Institution', 'Country', 'Passing Year', 'Result'],
       row: function (r) {
         var res = r.result ? esc(r.result) + (/out of 5/.test(r.result_type) ? ' <span class="ep-lsub-in">/ 5.00</span>' : /out of 4\.00/.test(r.result_type) ? ' <span class="ep-lsub-in">/ 4.00</span>' : /out of 4\.0\)/.test(r.result_type) ? ' <span class="ep-lsub-in">/ 4.0</span>' : r.result_type === 'Percentage' && !/%/.test(r.result) ? '%' : '') : '—';
-        return '<td><div class="ep-lmain">' + esc(r.degree || '—') + '</div>' + sub(r.major) + '</td>' +
+        return '<td><div class="ep-rwrap">' + ico(eduIcon(r.degree), r.degree) + '<div><div class="ep-lmain">' + esc(r.degree || '—') + '</div>' + sub(r.major) + '</div></div></td>' +
                '<td>' + esc(r.institution || '—') + sub(r.board) + '</td>' +
                '<td>' + (r.country ? flag(r.country) + esc(r.country) : '—') + '</td>' +
                '<td>' + esc(r.year || '—') + '</td>' +
@@ -1651,7 +1688,7 @@
       row: function (r) {
         var where = [r.location, r.country].filter(Boolean).join(', ');
         var period = r.from_date ? ym(r.from_date) + ' – ' + (r.to_date ? ym(r.to_date) : '<span class="ep-present">Present</span>') : '—';
-        return '<td><div class="ep-lmain">' + esc(r.company || '—') + '</div>' + (where ? '<div class="ep-lsub">' + flag(r.country) + esc(where) + '</div>' : '') + '</td>' +
+        return '<td><div class="ep-rwrap">' + ico(expIcon(r), r.employment_type || (r.to_date ? 'Past job' : 'Current job')) + '<div><div class="ep-lmain">' + esc(r.company || '—') + '</div>' + (where ? '<div class="ep-lsub">' + flag(r.country) + esc(where) + '</div>' : '') + '</div></div></td>' +
                '<td>' + esc(r.position || '—') + sub(r.employment_type) + '</td>' +
                '<td style="white-space:nowrap;">' + period + sub(span(r.from_date, r.to_date)) + '</td>' +
                '<td class="ep-lresp">' + esc(r.responsibilities || '—') + '</td>';
