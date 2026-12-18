@@ -209,6 +209,71 @@
   .ep-layout { grid-template-columns:220px 1fr; }
   .ep-section, .ep-card { box-shadow:none; break-inside:avoid; }
 }
+
+/* ══ Reference look: compact profile card, icon rows, striped values ══ */
+.ep-layout { grid-template-columns:300px minmax(0,1fr); gap:18px; }
+.ep-crumb { margin-bottom:12px; }
+.ep-profile { padding:22px 18px 18px; }
+.ep-more { position:absolute; top:8px; left:8px; z-index:3; }
+.ep-more-btn { width:30px; height:30px; border-radius:8px; border:none; background:transparent; color:#64748b; font-size:17px; display:flex; align-items:center; justify-content:center; }
+.ep-more-btn:hover { background:#f1f5f9; color:#0f172a; }
+.ep-more .dropdown-item { font-size:13px; }
+.ep-photo-wrap { width:190px; height:190px; aspect-ratio:auto; margin:0 auto; border-radius:16px; box-shadow:0 4px 14px rgba(15,23,42,.12); background:#eef2f6; }
+.ep-initials { font-size:78px; }
+.ep-status { position:absolute; top:14px; right:14px; display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:700; padding:3px 12px 3px 10px; border-radius:20px; border:2px solid #fff; box-shadow:0 2px 8px rgba(15,23,42,.15); z-index:2; }
+.ep-status .dot { width:7px; height:7px; border-radius:50%; background:#fff; }
+.ep-status.active { background:#16a34a; color:#fff; }
+.ep-photo-btn { width:34px; height:34px; bottom:9px; right:9px; font-size:15px; background:rgba(15,23,42,.75); }
+.ep-photo-del { left:9px; bottom:9px; width:30px; height:30px; padding:0; border-radius:50%; background:rgba(255,255,255,.92); color:#b91c1c; font-size:13px; display:flex; align-items:center; justify-content:center; }
+.ep-name { font-size:24px; font-weight:800; margin-top:12px; letter-spacing:-.2px; }
+.ep-desig { font-size:15.5px; font-weight:600; color:#1e293b; margin-top:2px; }
+.ep-dept { display:inline-block; margin-top:8px; background:#dcfce7; color:#166534; font-size:13px; font-weight:700; padding:3px 16px; border-radius:8px; }
+.ep-dept:empty, .ep-empid:empty { display:none; }
+.ep-empid { font-size:12px; color:#64748b; margin-top:6px; }
+.ep-contact-btns { display:flex; justify-content:center; gap:26px; margin:12px 0 12px; }
+.ep-contact-btns a { width:44px; height:44px; border-radius:50%; border:1.5px solid #cfe5d7; background:#fff; color:#15803d; font-size:18px; display:flex; align-items:center; justify-content:center; text-decoration:none; box-shadow:0 1px 3px rgba(15,23,42,.06); transition:all .15s; }
+.ep-contact-btns a:hover { background:#f0fdf4; border-color:#16a34a; }
+.ep-contact-btns a.disabled { opacity:.45; pointer-events:none; }
+.ep-profile .ep-edit-profile { margin-top:0; width:86%; justify-content:center; padding:10px 14px; font-size:15px; border-radius:10px; background:#15803d; }
+.ep-profile .ep-edit-profile:hover { background:#166534; }
+.ep-quick { margin-top:14px; }
+.ep-quick-head { display:flex; align-items:center; gap:10px; background:linear-gradient(90deg,#e6f4ea,#f1f9f3); font-size:17px; padding:11px 16px; border-bottom:none; }
+.ep-quick-head .qi { width:26px; height:26px; border-radius:50%; background:#15803d; color:#fff; display:flex; align-items:center; justify-content:center; font-size:15px; }
+.ep-quick-body { padding:8px 14px 10px; }
+.ep-qrow { display:grid; grid-template-columns:24px 104px 1fr; align-items:center; padding:7px 2px; border-bottom:1px solid #f1f5f9; font-size:13.5px; gap:0; }
+.ep-qrow:last-child { border-bottom:none; }
+.ep-qrow .ri { color:#15803d; font-size:15px; }
+.ep-qrow .k { color:#334155; font-weight:500; width:auto; }
+.ep-qrow .v { font-weight:600; color:#0f172a; }
+.ep-qrow .v a { color:#0f172a; }
+.ep-pill { display:inline-block; background:#dcfce7; color:#15803d; font-size:12.5px; font-weight:700; padding:2px 12px; border-radius:6px; }
+.ep-pill.red { background:#fee2e2; color:#b91c1c; }
+
+.ep-tabs { gap:10px; margin-bottom:14px; }
+.ep-tab { border-radius:12px; padding:10px 6px 8px; font-size:13.5px; font-weight:700; color:#0f172a; box-shadow:0 1px 4px rgba(15,23,42,.06); min-height:76px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.ep-tab i { font-size:26px; color:#15803d; margin-bottom:3px; line-height:1; }
+.ep-tab.active { background:linear-gradient(180deg,#16843f,#12672f); border-color:#12672f; box-shadow:0 4px 14px rgba(21,128,61,.3); }
+
+.ep-section { border-radius:14px; margin-bottom:14px; }
+.ep-sec-head { background:linear-gradient(90deg,#e6f4ea,#f3faf5); border-bottom:none; padding:9px 16px; margin:6px 6px 0; border-radius:10px; }
+.ep-sec-icon { width:auto; height:auto; background:none; color:#15803d; font-size:23px; }
+.ep-sec-title { font-size:17px; }
+.ep-sec-body { padding:8px 14px 12px; }
+.ep-edit-btn { border-color:#bfe3cb; background:#fff; padding:4px 12px; }
+.ep-grid { column-gap:26px; position:relative; }
+.ep-grid:not(.one)::before { content:""; position:absolute; top:4px; bottom:4px; left:50%; width:1px; background:#e5e9ef; }
+.ep-row { grid-template-columns:24px 150px 14px 1fr; align-items:center; padding:4px 8px; border-bottom:none; border-radius:6px; font-size:13.5px; }
+.ep-row .ri { color:#15803d; font-size:15px; }
+.ep-row .lbl { color:#334155; }
+.ep-row .val { font-weight:700; font-size:14px; }
+.ep-grid:not(.one) > .ep-row:nth-child(4n+3), .ep-grid:not(.one) > .ep-row:nth-child(4n+4),
+.ep-grid.one > .ep-row:nth-child(even) { background:#f5f7f6; }
+.ep-mini .ep-row { grid-template-columns:24px 140px 14px 1fr; font-size:13.5px; padding:3px 8px; line-height:1.35; }
+.ep-mini-grid { gap:14px; margin-bottom:14px; }
+.ep-mini-grid > .ep-section { margin-bottom:0; }
+.ep-actionbar { gap:16px; margin:2px 0 6px; }
+.ep-actionbar .btn-ep { padding:10px 28px; font-size:15px; border-radius:10px; }
+.ep-actionbar .btn-ep:not(.btn-ep-blue):not(.btn-ep-purple) { background:#15803d; }
 </style>
 
 {# ── helpers ─────────────────────────────────────────────────────────────── #}
@@ -216,11 +281,33 @@
   {%- if key in emp_user_fields -%}{{ emp.get(key) or '' }}{%- else -%}{{ (details.get(sec) or {}).get(key) or '' }}{%- endif -%}
 {%- endmacro %}
 
+{% macro ic(key) -%}
+{%- set m = {
+  'full_name':'bi-person', 'dob':'bi-calendar3', 'gender':'bi-gender-ambiguous', 'marital_status':'bi-suit-heart',
+  'nationality':'bi-flag', 'blood_group':'bi-droplet', 'national_id':'bi-person-vcard', 'passport_number':'bi-passport',
+  'passport_expiry':'bi-calendar-x', 'tax_id':'bi-receipt',
+  'work_email':'bi-envelope', 'phone':'bi-phone', 'alt_phone':'bi-telephone', 'personal_email':'bi-envelope-at',
+  'present_address':'bi-geo-alt', 'permanent_address':'bi-house',
+  'emp_id':'bi-hash', 'title':'bi-grid-3x3-gap', 'department':'bi-layers', 'employment_type':'bi-people',
+  'hire_date':'bi-calendar-check', 'reporting_manager':'bi-person-badge', 'work_location':'bi-pin-map',
+  'work_shift':'bi-clock', 'probation_end':'bi-hourglass-split', 'confirmation_date':'bi-patch-check', 'status':'bi-activity',
+  'father_name':'bi-person', 'mother_name':'bi-person', 'spouse_name':'bi-people', 'children':'bi-people-fill',
+  'emergency_name':'bi-shield-plus', 'emergency_relation':'bi-diagram-2', 'emergency_phone':'bi-telephone',
+  'emergency_alt_phone':'bi-telephone-plus', 'emergency_address':'bi-house',
+  'bank_name':'bi-bank', 'account_name':'bi-person', 'account_number':'bi-credit-card', 'account_type':'bi-wallet2',
+  'branch':'bi-building', 'routing_number':'bi-signpost', 'swift_code':'bi-globe', 'mobile_banking':'bi-phone',
+  'payment_method':'bi-cash-coin',
+  'qualification':'bi-mortarboard', 'institution':'bi-bank2', 'experience':'bi-briefcase',
+  'joining':'bi-calendar3', 'tenure':'bi-hourglass-split', 'email':'bi-envelope'
+} -%}
+<i class="bi {{ m.get(key, 'bi-dot') }} ri"></i>
+{%- endmacro %}
+
 {% macro view_rows(sec, fields) -%}
   {% for key, label, ftype, opts in fields %}
   {% set v = fval(sec, key) %}
   <div class="ep-row">
-    <span class="lbl">{{ label }}</span><span class="sep">:</span>
+    {{ ic(key) }}<span class="lbl">{{ label }}</span><span class="sep">:</span>
     <span class="val{{ ' empty' if not v }}" data-key="{{ key }}" data-type="{{ 'account' if key == 'account_number' else ftype }}">
     {%- if not v %}—
     {%- elif ftype == 'date' %}{{ v | format_date }}
@@ -326,6 +413,8 @@
 {% set _status = emp.get('employee_status', 'Active') or 'Active' %}
 {% set _fam = details.get('family') or {} %}
 {% set _empd = details.get('employment') or {} %}
+{% set _edu_rows = (details.get('education') or []) | selectattr('degree') | list %}
+{% set _top_edu = (_edu_rows | sort(attribute='year') | last) if _edu_rows else {} %}
 
 <!-- Breadcrumb -->
 <div class="ep-crumb no-print">
@@ -339,49 +428,57 @@
   <!-- ═══ Left: profile card + quick info ═══ -->
   <div>
     <div class="ep-card ep-profile">
+      <div class="dropdown ep-more no-print">
+        <button type="button" class="ep-more-btn" data-bs-toggle="dropdown" aria-expanded="false" title="More actions"><i class="bi bi-three-dots-vertical"></i></button>
+        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+          <li><button type="button" class="dropdown-item" onclick="epOpenTab('overview')"><i class="bi bi-bar-chart-line me-2"></i>View Activity</button></li>
+          <li><a class="dropdown-item" href="{{ url_for('employee_profile_pdf', uid=uid) }}" target="_blank"><i class="bi bi-file-earmark-pdf me-2"></i>Export PDF</a></li>
+          {% if is_admin %}
+          <li><hr class="dropdown-divider"></li>
+            {% if _status != 'Terminated' %}
+          <li><button type="button" class="dropdown-item text-danger" onclick="openTerminateModal('{{ uid }}','{{ name }}')"><i class="bi bi-person-x me-2"></i>Terminate</button></li>
+            {% else %}
+          <li><button type="button" class="dropdown-item text-success" onclick="reactivateEmployee('{{ uid }}','{{ name }}')"><i class="bi bi-person-check me-2"></i>Reactivate</button></li>
+            {% endif %}
+          {% endif %}
+        </ul>
+      </div>
       <div class="ep-photo-wrap">
         {% if photo_version %}
         <img src="{{ url_for('employee_photo', uid=uid) }}?v={{ photo_version }}" alt="{{ name }}">
         {% else %}
         <div class="ep-initials">{{ (name or 'U')[0]|upper }}</div>
         {% endif %}
-        <span class="ep-status {{ 'terminated' if _status == 'Terminated' else 'active' }}">{{ _status }}</span>
         {% if can_edit.get('personal') %}
         <button type="button" class="ep-photo-btn no-print" title="{{ 'Change photo' if photo_version else 'Upload photo' }}" onclick="document.getElementById('epPhotoInput').click()"><i class="bi bi-camera-fill"></i></button>
-        {% if photo_version %}<button type="button" class="ep-photo-del no-print" onclick="epDeletePhoto()">Remove</button>{% endif %}
+        {% if photo_version %}<button type="button" class="ep-photo-del no-print" onclick="epDeletePhoto()" title="Remove photo"><i class="bi bi-trash3"></i></button>{% endif %}
         <input type="file" id="epPhotoInput" accept="image/*" hidden onchange="epUploadPhoto(this)">
         {% endif %}
       </div>
+      <span class="ep-status {{ 'terminated' if _status == 'Terminated' else 'active' }}"><span class="dot"></span>{{ _status }}</span>
       <div class="ep-name" data-bind="full_name">{{ name or '—' }}</div>
-      <div class="ep-empid" data-bind="emp_id">{{ emp_id }}</div>
       <div class="ep-desig" data-bind="title">{{ title or role|capitalize or '—' }}</div>
-      <div class="ep-dept" data-bind="department">{{ dept }}</div>
+      <div><span class="ep-dept" data-bind="department">{{ dept }}</span></div>
+      <div class="ep-empid" data-bind="emp_id">{{ emp_id }}</div>
+      <div class="ep-contact-btns no-print">
+        <a {% if phone %}href="tel:{{ phone }}"{% endif %} class="{{ '' if phone else 'disabled' }}" title="{{ 'Call ' ~ phone if phone else 'No phone number' }}" data-bind-href="phone"><i class="bi bi-telephone"></i></a>
+        <a {% if email %}href="mailto:{{ email }}"{% endif %} class="{{ '' if email else 'disabled' }}" title="{{ 'Email ' ~ email if email else 'No email' }}"><i class="bi bi-envelope"></i></a>
+        <a href="#overview" onclick="epOpenTab('overview'); return false;" title="Timesheets, time off and activity"><i class="bi bi-calendar-week"></i></a>
+      </div>
       {% if can_edit.get('personal') %}
-      <button type="button" class="btn-ep no-print" onclick="epOpenTab('personal', true)"><i class="bi bi-pencil-fill"></i> Edit Profile</button>
+      <button type="button" class="btn-ep ep-edit-profile no-print" onclick="epOpenTab('personal', true)"><i class="bi bi-pencil-fill"></i> Edit Profile</button>
       {% endif %}
     </div>
 
     <div class="ep-card ep-quick">
-      <div class="ep-quick-head">Quick Info</div>
+      <div class="ep-quick-head"><span class="qi"><i class="bi bi-info-lg"></i></span>Quick Info</div>
       <div class="ep-quick-body">
-        <div class="ep-qrow"><span class="k">Joining Date</span><span class="v">{{ (joined_date | format_date) if joined_date else '—' }}</span></div>
-        {% if tenure_label %}<div class="ep-qrow"><span class="k">Tenure</span><span class="v">{{ tenure_label }}</span></div>{% endif %}
-        <div class="ep-qrow"><span class="k">Email</span><span class="v">{% if email %}<a href="mailto:{{ email }}" style="color:#0f172a;">{{ email }}</a>{% else %}—{% endif %}</span></div>
-        <div class="ep-qrow"><span class="k">Phone</span><span class="v" data-bind="phone">{{ phone or '—' }}</span></div>
-        <div class="ep-qrow"><span class="k">Type</span><span class="v" data-bind="employment_type">{{ _empd.get('employment_type') or '—' }}</span></div>
-        {% if account_created %}<div class="ep-qrow"><span class="k">Profile Created</span><span class="v js-local-date" data-ts="{{ account_created_ts }}">{{ account_created | format_date }}</span></div>{% endif %}
-        {% if terminated_at %}<div class="ep-qrow"><span class="k" style="color:#b91c1c;">Terminated</span><span class="v">{{ terminated_at | format_date }}{% if termination_reason %} · {{ termination_reason }}{% endif %}</span></div>{% endif %}
-        <div class="ep-quick-actions no-print">
-          <button type="button" class="btn-ep-outline" onclick="epOpenTab('overview')"><i class="bi bi-bar-chart-line"></i> View Activity</button>
-          <a href="{{ url_for('employee_profile_pdf', uid=uid) }}" target="_blank" class="btn-ep-outline" title="Opens a print-ready PDF in a new tab"><i class="bi bi-file-earmark-pdf"></i> Export PDF</a>
-          {% if is_admin %}
-            {% if _status != 'Terminated' %}
-            <button class="btn-ep-outline" style="color:#b91c1c;border-color:#fecaca;" onclick="openTerminateModal('{{ uid }}','{{ name }}')"><i class="bi bi-person-x me-1"></i>Terminate</button>
-            {% else %}
-            <button class="btn-ep-outline" style="color:#15803d;border-color:#bbf7d0;" onclick="reactivateEmployee('{{ uid }}','{{ name }}')"><i class="bi bi-person-check me-1"></i>Reactivate</button>
-            {% endif %}
-          {% endif %}
-        </div>
+        <div class="ep-qrow">{{ ic('joining') }}<span class="k">Joining Date</span><span class="v">{{ (joined_date | format_date) if joined_date else '—' }}</span></div>
+        <div class="ep-qrow">{{ ic('tenure') }}<span class="k">Tenure</span><span class="v">{{ tenure_long or '—' }}</span></div>
+        <div class="ep-qrow">{{ ic('email') }}<span class="k">Email</span><span class="v">{% if email %}<a href="mailto:{{ email }}">{{ email }}</a>{% else %}—{% endif %}</span></div>
+        <div class="ep-qrow">{{ ic('phone') }}<span class="k">Phone</span><span class="v" data-bind="phone">{{ phone or '—' }}</span></div>
+        <div class="ep-qrow">{{ ic('status') }}<span class="k">Status</span><span class="v"><span class="ep-pill {{ 'red' if _status == 'Terminated' else '' }}">{{ _status }}</span></span></div>
+        {% if terminated_at %}<div class="ep-qrow">{{ ic('probation_end') }}<span class="k" style="color:#b91c1c;">Terminated</span><span class="v">{{ terminated_at | format_date }}{% if termination_reason %} · {{ termination_reason }}{% endif %}</span></div>{% endif %}
       </div>
     </div>
   </div>
@@ -393,9 +490,9 @@
       <div class="ep-tab" data-tab="employment"><i class="bi bi-briefcase-fill"></i>Employment</div>
       <div class="ep-tab" data-tab="family"><i class="bi bi-people-fill"></i>Family &amp; Emergency</div>
       <div class="ep-tab" data-tab="education"><i class="bi bi-mortarboard-fill"></i>Education &amp; Experience</div>
-      <div class="ep-tab" data-tab="banking"><i class="bi bi-bank2"></i>Banking</div>
-      <div class="ep-tab" data-tab="documents"><i class="bi bi-folder-fill"></i>Documents{% if documents %} ({{ documents|length }}){% endif %}</div>
-      <div class="ep-tab" data-tab="overview"><i class="bi bi-graph-up-arrow"></i>Work &amp; Pay Overview</div>
+      <div class="ep-tab" data-tab="banking"><i class="bi bi-bank"></i>Banking</div>
+      <div class="ep-tab" data-tab="documents"><i class="bi bi-file-earmark-text-fill"></i>Documents{% if documents %} ({{ documents|length }}){% endif %}</div>
+      <div class="ep-tab" data-tab="overview"><i class="bi bi-coin"></i>Work &amp; Pay Overview</div>
     </div>
 
     <!-- Personal -->
@@ -409,7 +506,7 @@
         <div class="ep-sec-body">
           <div class="ep-view">
             <div class="ep-grid">
-              <div class="ep-row"><span class="lbl">Full Name</span><span class="sep">:</span><span class="val" data-key="full_name">{{ name or '—' }}</span></div>
+              <div class="ep-row">{{ ic('full_name') }}<span class="lbl">Full Name</span><span class="sep">:</span><span class="val" data-key="full_name">{{ name or '—' }}</span></div>
               {{ view_rows('personal', detail_sections['personal']) }}
             </div>
           </div>
@@ -437,7 +534,8 @@
         </div>
       </div>
 
-      <div class="ep-section" data-section="contact">
+      <div class="ep-mini-grid">
+      <div class="ep-section ep-mini" data-section="contact">
         <div class="ep-sec-head">
           <span class="ep-sec-icon"><i class="bi bi-geo-alt-fill"></i></span>
           <span class="ep-sec-title">Contact &amp; Address</span>
@@ -445,8 +543,8 @@
         </div>
         <div class="ep-sec-body">
           <div class="ep-view">
-            <div class="ep-grid">
-              <div class="ep-row"><span class="lbl">Work Email</span><span class="sep">:</span><span class="val">{% if email %}<a href="mailto:{{ email }}" style="color:#0f172a;">{{ email }}</a>{% else %}—{% endif %}</span></div>
+            <div class="ep-grid one">
+              <div class="ep-row">{{ ic('work_email') }}<span class="lbl">Work Email</span><span class="sep">:</span><span class="val">{% if email %}<a href="mailto:{{ email }}" style="color:#0f172a;">{{ email }}</a>{% else %}—{% endif %}</span></div>
               {{ view_rows('contact', detail_sections['contact']) }}
             </div>
           </div>
@@ -468,8 +566,6 @@
           {% endif %}
         </div>
       </div>
-
-      <div class="ep-mini-grid">
         <div class="ep-section ep-mini">
           <div class="ep-sec-head">
             <span class="ep-sec-icon"><i class="bi bi-briefcase-fill"></i></span>
@@ -477,12 +573,14 @@
             <button type="button" class="ep-edit-btn no-print" onclick="epOpenTab('employment')">View <i class="bi bi-arrow-right"></i></button>
           </div>
           <div class="ep-sec-body">
-            <div class="ep-row"><span class="lbl">Designation</span><span class="sep">:</span><span class="val" data-bind="title">{{ title or '—' }}</span></div>
-            <div class="ep-row"><span class="lbl">Department</span><span class="sep">:</span><span class="val" data-bind="department">{{ dept or '—' }}</span></div>
-            <div class="ep-row"><span class="lbl">Reporting Manager</span><span class="sep">:</span><span class="val" data-bind="reporting_manager">{{ _empd.get('reporting_manager') or '—' }}</span></div>
-            <div class="ep-row"><span class="lbl">Joining Date</span><span class="sep">:</span><span class="val">{{ (joined_date | format_date) if joined_date else '—' }}</span></div>
-            <div class="ep-row"><span class="lbl">Employment Type</span><span class="sep">:</span><span class="val" data-bind="employment_type">{{ _empd.get('employment_type') or '—' }}</span></div>
-            <div class="ep-row"><span class="lbl">Status</span><span class="sep">:</span><span class="val">{{ _status }}</span></div>
+            <div class="ep-grid one">
+            <div class="ep-row">{{ ic('title') }}<span class="lbl">Designation</span><span class="sep">:</span><span class="val" data-bind="title">{{ title or '—' }}</span></div>
+            <div class="ep-row">{{ ic('department') }}<span class="lbl">Department</span><span class="sep">:</span><span class="val" data-bind="department">{{ dept or '—' }}</span></div>
+            <div class="ep-row">{{ ic('reporting_manager') }}<span class="lbl">Reporting Manager</span><span class="sep">:</span><span class="val" data-bind="reporting_manager">{{ _empd.get('reporting_manager') or '—' }}</span></div>
+            <div class="ep-row">{{ ic('hire_date') }}<span class="lbl">Joining Date</span><span class="sep">:</span><span class="val">{{ (joined_date | format_date) if joined_date else '—' }}</span></div>
+            <div class="ep-row">{{ ic('employment_type') }}<span class="lbl">Employment Type</span><span class="sep">:</span><span class="val" data-bind="employment_type">{{ _empd.get('employment_type') or '—' }}</span></div>
+            <div class="ep-row">{{ ic('status') }}<span class="lbl">Status</span><span class="sep">:</span><span class="val"><span class="ep-pill {{ 'red' if _status == 'Terminated' else '' }}">{{ _status }}</span></span></div>
+            </div>
           </div>
         </div>
         <div class="ep-section ep-mini">
@@ -492,12 +590,28 @@
             <button type="button" class="ep-edit-btn no-print" onclick="epOpenTab('family')">View <i class="bi bi-arrow-right"></i></button>
           </div>
           <div class="ep-sec-body">
-            <div class="ep-row"><span class="lbl">Father's Name</span><span class="sep">:</span><span class="val" data-bind="father_name">{{ _fam.get('father_name') or '—' }}</span></div>
-            <div class="ep-row"><span class="lbl">Mother's Name</span><span class="sep">:</span><span class="val" data-bind="mother_name">{{ _fam.get('mother_name') or '—' }}</span></div>
-            <div class="ep-row"><span class="lbl">Spouse Name</span><span class="sep">:</span><span class="val" data-bind="spouse_name">{{ _fam.get('spouse_name') or '—' }}</span></div>
-            <div class="ep-row"><span class="lbl">Children</span><span class="sep">:</span><span class="val" data-bind="children">{{ _fam.get('children') or '—' }}</span></div>
-            <div class="ep-row"><span class="lbl">Emergency Contact</span><span class="sep">:</span><span class="val">{{ _fam.get('emergency_name') or '—' }}{% if _fam.get('emergency_relation') %} ({{ _fam.get('emergency_relation') }}){% endif %}</span></div>
-            <div class="ep-row"><span class="lbl">Phone</span><span class="sep">:</span><span class="val" data-bind="emergency_phone">{{ _fam.get('emergency_phone') or '—' }}</span></div>
+            <div class="ep-grid one">
+            <div class="ep-row">{{ ic('father_name') }}<span class="lbl">Father's Name</span><span class="sep">:</span><span class="val" data-bind="father_name">{{ _fam.get('father_name') or '—' }}</span></div>
+            <div class="ep-row">{{ ic('mother_name') }}<span class="lbl">Mother's Name</span><span class="sep">:</span><span class="val" data-bind="mother_name">{{ _fam.get('mother_name') or '—' }}</span></div>
+            <div class="ep-row">{{ ic('spouse_name') }}<span class="lbl">Spouse Name</span><span class="sep">:</span><span class="val" data-bind="spouse_name">{{ _fam.get('spouse_name') or '—' }}</span></div>
+            <div class="ep-row">{{ ic('children') }}<span class="lbl">Children</span><span class="sep">:</span><span class="val" data-bind="children">{{ _fam.get('children') or '—' }}</span></div>
+            <div class="ep-row">{{ ic('emergency_name') }}<span class="lbl">Emergency Contact</span><span class="sep">:</span><span class="val">{{ _fam.get('emergency_name') or '—' }}{% if _fam.get('emergency_relation') %} ({{ _fam.get('emergency_relation') }}){% endif %}</span></div>
+            <div class="ep-row">{{ ic('emergency_phone') }}<span class="lbl">Phone</span><span class="sep">:</span><span class="val" data-bind="emergency_phone">{{ _fam.get('emergency_phone') or '—' }}</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="ep-section ep-mini">
+          <div class="ep-sec-head">
+            <span class="ep-sec-icon"><i class="bi bi-mortarboard-fill"></i></span>
+            <span class="ep-sec-title">Education &amp; Experience</span>
+            <button type="button" class="ep-edit-btn no-print" onclick="epOpenTab('education')">View <i class="bi bi-arrow-right"></i></button>
+          </div>
+          <div class="ep-sec-body">
+            <div class="ep-grid one">
+            <div class="ep-row">{{ ic('qualification') }}<span class="lbl">Highest Qualification</span><span class="sep">:</span><span class="val">{{ _top_edu.get('degree') or '—' }}</span></div>
+            <div class="ep-row">{{ ic('institution') }}<span class="lbl">Institution</span><span class="sep">:</span><span class="val">{{ _top_edu.get('institution') or '—' }}</span></div>
+            <div class="ep-row">{{ ic('experience') }}<span class="lbl">Total Experience</span><span class="sep">:</span><span class="val">{{ total_experience or '—' }}</span></div>
+            </div>
           </div>
         </div>
       </div>
@@ -1211,7 +1325,7 @@
         if (!img) { img = document.createElement('img'); img.alt = ''; var ini = wrap.querySelector('.ep-initials'); wrap.replaceChild(img, ini); }
         img.src = {{ url_for('employee_photo', uid=uid) | tojson }} + '?v=' + Date.now();
         if (btn) btn.innerHTML = '<i class="bi bi-camera-fill"></i>';
-        if (!wrap.querySelector('.ep-photo-del')) { var del = document.createElement('button'); del.type = 'button'; del.className = 'ep-photo-del no-print'; del.textContent = 'Remove'; del.onclick = epDeletePhoto; wrap.appendChild(del); }
+        if (!wrap.querySelector('.ep-photo-del')) { var del = document.createElement('button'); del.type = 'button'; del.className = 'ep-photo-del no-print'; del.title = 'Remove photo'; del.innerHTML = '<i class="bi bi-trash3"></i>'; del.onclick = epDeletePhoto; wrap.appendChild(del); }
         toast('Photo updated');
       }
       else { alert((d && d.error) || 'Could not upload the photo.'); if (btn) btn.innerHTML = '<i class="bi bi-camera-fill"></i>'; }

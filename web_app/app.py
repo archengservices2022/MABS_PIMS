@@ -21872,7 +21872,38 @@ def employee_profile(uid):
         key=lambda d: d.get("uploaded_at", ""), reverse=True)
     can_edit = {sec: _emp_details_can_edit(uid, sec)
                 for sec in list(EMP_DETAIL_SECTIONS) + list(EMP_DETAIL_LISTS) + ["documents"]}
+
+    def _ym_label(total_months):
+        y, m = divmod(max(0, int(total_months)), 12)
+        parts = ([f"{y} Year{'s' if y != 1 else ''}"] if y else []) + ([f"{m} Month{'s' if m != 1 else ''}"] if m else [])
+        return " ".join(parts)
+
+    # "4Y 11M" -> "4 Years 11 Months"
+    _tm = re.match(r"^\s*(?:(\d+)Y)?\s*(?:(\d+)M)?\s*$", data.get("tenure_label") or "")
+    tenure_long = (_ym_label(int(_tm.group(1) or 0) * 12 + int(_tm.group(2) or 0))
+                   if _tm and (_tm.group(1) or _tm.group(2)) else (data.get("tenure_label") or ""))
+    if tenure_long == "" and data.get("tenure_label"):
+        tenure_long = data["tenure_label"]
+
+    # Total work experience from the Experience rows (an empty "To" means still there)
+    exp_months, today = 0, datetime.now().date()
+    for row in (details.get("experience") or []):
+        if not isinstance(row, dict):
+            continue
+        try:
+            d1 = datetime.strptime((row.get("from_date") or "")[:10], "%Y-%m-%d").date()
+        except ValueError:
+            continue
+        try:
+            d2 = datetime.strptime((row.get("to_date") or "")[:10], "%Y-%m-%d").date()
+        except ValueError:
+            d2 = today
+        if d2 > d1:
+            exp_months += (d2.year - d1.year) * 12 + (d2.month - d1.month)
+    total_experience = _ym_label(exp_months)
+
     return render_template("employee_profile.html", is_admin=is_admin,
+                           tenure_long=tenure_long, total_experience=total_experience,
                            details=details, documents=documents, can_edit=can_edit,
                            detail_sections=EMP_DETAIL_SECTIONS, detail_lists=EMP_DETAIL_LISTS,
                            emp_user_fields=EMP_USER_FIELDS, doc_categories=EMP_DOC_CATEGORIES,
