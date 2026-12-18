@@ -21985,10 +21985,11 @@ _US_STATES = ["Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorad
               "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon", "Pennsylvania",
               "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah", "Vermont",
               "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming", "District of Columbia"]
-EMP_COUNTRIES = ["Bangladesh", "United States", "Other"]
+EMP_COUNTRIES = {"": ["Bangladesh", "United States", "India", "Canada", "United Kingdom", "Australia",
+                      "United Arab Emirates", "Saudi Arabia", "Qatar", "Malaysia", "Singapore", "Germany"]}
 EMP_DETAIL_LISTS = {
     "education": [
-        ("country", "Country", "select", EMP_COUNTRIES),
+        ("country", "Country", "combo", EMP_COUNTRIES),
         ("degree", "Degree / Level", "combo", {
             "Bangladesh": ["SSC", "Dakhil", "O Level", "HSC", "Alim", "A Level", "Diploma in Engineering",
                            "BSc in Engineering", "Bachelor of Science (BSc)", "Bachelor of Arts (BA)",
@@ -22015,7 +22016,7 @@ EMP_DETAIL_LISTS = {
         ("company", "Company", "text", ""),
         ("position", "Position / Title", "text", ""),
         ("employment_type", "Employment Type", "select", ["Full-time", "Part-time", "Contract", "Internship", "Freelance"]),
-        ("country", "Country", "select", EMP_COUNTRIES),
+        ("country", "Country", "combo", EMP_COUNTRIES),
         ("location", "City / State", "text", ""),
         ("from_date", "From", "date", ""),
         ("to_date", "To (leave empty if current)", "date", ""),

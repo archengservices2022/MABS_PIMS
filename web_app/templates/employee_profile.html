@@ -1440,13 +1440,20 @@
     var first = s.querySelector('.ep-form input, .ep-form select, .ep-form textarea');
     if (first) first.focus();
   };
+  // Typed country names: "USA", "US", "America" -> United States; "BD" -> Bangladesh
+  window.epCountry = function (v) {
+    var k = String(v || '').trim().toLowerCase().replace(/[.\s]+/g, ' ');
+    if (/^(us|usa|u s a|u s|united states|united states of america|america)$/.test(k)) return 'United States';
+    if (/^(bd|bangladesh|bangla desh)$/.test(k)) return 'Bangladesh';
+    return String(v || '').trim();
+  };
   // ── Choose-or-type box (looks like a normal dropdown, also accepts typing) ──
   function initCombo(wrap) {
     if (wrap._ready) return; wrap._ready = true;
     var inp = wrap.querySelector('input'), list = wrap.querySelector('.ep-combo-list'), items = list.querySelectorAll('li'), hi = -1;
     function country() {
       var card = wrap.closest('.ep-lcard'), c = card && card.querySelector('[data-col="country"]');
-      return c ? c.value : '';
+      return c && c !== inp ? epCountry(c.value) : '';
     }
     function visible() { return Array.prototype.filter.call(items, function (li) { return !li.hidden; }); }
     function mark(i) {
@@ -1574,7 +1581,7 @@
     return out.join(' ');
   }
   function sub(t) { return t ? '<div class="ep-lsub">' + esc(t) + '</div>' : ''; }
-  function flag(c) { return c === 'Bangladesh' ? '<span class="ep-cc bd">BD</span>' : (c === 'United States' ? '<span class="ep-cc us">US</span>' : ''); }
+  function flag(c) { c = epCountry(c); return c === 'Bangladesh' ? '<span class="ep-cc bd">BD</span>' : (c === 'United States' ? '<span class="ep-cc us">US</span>' : ''); }
   var RENDER = {
     education: {
       head: ['Degree / Level', 'Institution', 'Country', 'Passing Year', 'Result'],
