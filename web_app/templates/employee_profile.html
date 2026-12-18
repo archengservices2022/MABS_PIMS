@@ -642,6 +642,26 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
 .ep-doc-filter button .n { min-width:20px; height:20px; padding:0 6px; border-radius:999px; background:#f1f5f9; color:#475569; font-size:11px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; }
 .ep-doc-filter button.active { background:#15803d; border-color:#15803d; color:#fff; }
 .ep-doc-filter button.active .n { background:rgba(255,255,255,.25); color:#fff; }
+
+/* Documents: compact search + filter */
+.ep-doc-tools { margin-left:auto; display:flex; align-items:center; gap:8px; }
+.ep-doc-search { position:relative; margin:0; }
+.ep-doc-search i { position:absolute; left:11px; top:50%; transform:translateY(-50%); color:#94a3b8; font-size:13px; pointer-events:none; }
+.ep-doc-search input { width:220px; height:34px; border:1px solid #dbe5ec; border-radius:999px; padding:0 14px 0 32px; font-size:13px; background:#fff; color:#0f172a; outline:none; transition:border-color .15s, box-shadow .15s, width .2s; }
+.ep-doc-search input:focus { border-color:#16a34a; box-shadow:0 0 0 3px rgba(22,163,74,.12); width:260px; }
+.ep-doc-fbtn { position:relative; width:34px; height:34px; border-radius:50%; border:1px solid #dbe5ec; background:#fff; color:#15803d; display:inline-flex; align-items:center; justify-content:center; font-size:15px; cursor:pointer; transition:all .15s; }
+.ep-doc-fbtn:hover, .ep-doc-fbtn[aria-expanded="true"] { border-color:#16a34a; background:#f0fdf4; }
+.ep-doc-fbtn.on { background:#15803d; border-color:#15803d; color:#fff; }
+.ep-doc-fbtn .dot { position:absolute; top:3px; right:3px; width:8px; height:8px; border-radius:50%; background:#f59e0b; border:2px solid #fff; }
+.ep-doc-menu { min-width:250px; padding:6px; border-radius:12px; border:1px solid #e2e8f0; box-shadow:0 12px 30px rgba(15,23,42,.14); font-size:13px; }
+.ep-doc-menu-h { font-size:11px; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:.4px; padding:6px 10px 4px; }
+.ep-doc-menu .dropdown-item { display:flex; align-items:center; justify-content:space-between; gap:10px; border-radius:8px; padding:7px 10px; color:#334155; }
+.ep-doc-menu .dropdown-item:hover { background:#f0fdf4; color:#15803d; }
+.ep-doc-menu .dropdown-item.active, .ep-doc-menu .dropdown-item:active { background:#15803d; color:#fff; }
+.ep-doc-menu .dropdown-item .n { min-width:20px; height:20px; padding:0 6px; border-radius:999px; background:#f1f5f9; color:#475569; font-size:11px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; }
+.ep-doc-menu .dropdown-item.active .n { background:rgba(255,255,255,.25); color:#fff; }
+.ep-docs .ep-doc-none td { text-align:center; color:#64748b; padding:22px; }
+@media (max-width:700px){ .ep-doc-search input, .ep-doc-search input:focus { width:150px; } }
 </style>
 
 {# ── helpers ─────────────────────────────────────────────────────────────── #}
@@ -1524,20 +1544,28 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
 
 <!-- Documents tab: uploaded files across the full page width -->
 <div class="ep-pane ep-wide" data-pane="documents">
+  {% set _cats = (_pics | map(attribute='cat') | list) + (documents | map(attribute='category') | unique | list) %}
   <div class="ep-section ep-docs-wide">
     <div class="ep-sec-head">
       <span class="ep-sec-icon"><i class="bi bi-folder-fill"></i></span>
       <span class="ep-sec-title">Documents <span class="ep-sec-note">· {{ _ndocs }} file{{ '' if _ndocs == 1 else 's' }}</span></span>
+      {% if documents or _pics %}
+      <div class="ep-doc-tools no-print">
+        <label class="ep-doc-search"><i class="bi bi-search"></i><input type="search" id="epDocSearch" placeholder="Search documents" autocomplete="off" oninput="epDocApply()"></label>
+        <div class="dropdown">
+          <button type="button" class="ep-doc-fbtn" id="epDocFilterBtn" data-bs-toggle="dropdown" aria-expanded="false" title="Filter by category"><i class="bi bi-funnel"></i><span class="dot" hidden></span></button>
+          <ul class="dropdown-menu dropdown-menu-end ep-doc-menu">
+            <li class="ep-doc-menu-h">Filter by category</li>
+            <li><button type="button" class="dropdown-item active" data-cat="" onclick="epDocFilter('')"><span>All categories</span><span class="n">{{ _ndocs }}</span></button></li>
+            {% for c in _cats %}{% set _cn = (documents | selectattr('category', 'equalto', c) | list | length) + (_pics | selectattr('cat', 'equalto', c) | list | length) %}
+            <li><button type="button" class="dropdown-item" data-cat="{{ c }}" onclick="epDocFilter(this.dataset.cat)"><span>{{ c }}</span><span class="n">{{ _cn }}</span></button></li>{% endfor %}
+          </ul>
+        </div>
+      </div>
+      {% endif %}
     </div>
     <div class="ep-sec-body">
       {% if documents or _pics %}
-      {% set _cats = (_pics | map(attribute='cat') | list) + (documents | map(attribute='category') | unique | list) %}
-      {% if _cats|length > 1 %}
-      <div class="ep-doc-filter no-print">
-        <button type="button" class="active" data-cat="">All <span class="n">{{ _ndocs }}</span></button>
-        {% for c in _cats %}{% set _cn = (documents | selectattr('category', 'equalto', c) | list | length) + (_pics | selectattr('cat', 'equalto', c) | list | length) %}<button type="button" data-cat="{{ c }}">{{ c }} <span class="n">{{ _cn }}</span></button>{% endfor %}
-      </div>
-      {% endif %}
       <div class="table-responsive">
       <table class="ep-docs">
         <thead><tr><th>Document</th><th>Category</th><th>Uploaded</th><th class="text-end no-print">Actions</th></tr></thead>
@@ -1593,6 +1621,7 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
           </td>
         </tr>
         {% endfor %}
+        <tr class="ep-doc-none" hidden><td colspan="4"><i class="bi bi-search"></i> No documents match your search.</td></tr>
         </tbody>
       </table>
       </div>
@@ -2124,19 +2153,26 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
     document.getElementById('epDocForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
     setTimeout(function () { if (f) f.click(); }, 350);
   };
+  var docCat = '';
+  window.epDocApply = function () {
+    var q = ((document.getElementById('epDocSearch') || {}).value || '').trim().toLowerCase(), shown = 0;
+    document.querySelectorAll('.ep-docs tbody tr[data-cat]').forEach(function (tr) {
+      var ok = (!docCat || tr.dataset.cat === docCat) && (!q || tr.textContent.toLowerCase().indexOf(q) >= 0);
+      tr.style.display = ok ? '' : 'none'; if (ok) shown++;
+    });
+    var none = document.querySelector('.ep-docs .ep-doc-none'); if (none) none.hidden = shown > 0;
+  };
+  window.epDocFilter = function (cat) {
+    docCat = cat || '';
+    document.querySelectorAll('.ep-doc-menu .dropdown-item').forEach(function (x) { x.classList.toggle('active', x.dataset.cat === docCat); });
+    var b = document.getElementById('epDocFilterBtn');
+    if (b) { b.classList.toggle('on', !!docCat); b.querySelector('.dot').hidden = !docCat; b.title = docCat ? 'Filtered: ' + docCat : 'Filter by category'; }
+    epDocApply();
+  };
   window.epShowDocs = function (cat) {
-    var btn = document.querySelector('.ep-doc-filter button[data-cat="' + cat.replace(/"/g, '\\"') + '"]');
-    if (btn) btn.click();
+    epDocFilter(cat);
     var t = document.querySelector('.ep-docs'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
-  document.querySelectorAll('.ep-doc-filter button').forEach(function (b) {
-    b.addEventListener('click', function () {
-      document.querySelectorAll('.ep-doc-filter button').forEach(function (x) { x.classList.toggle('active', x === b); });
-      document.querySelectorAll('.ep-docs tbody tr').forEach(function (tr) {
-        tr.style.display = (!b.dataset.cat || tr.dataset.cat === b.dataset.cat) ? '' : 'none';
-      });
-    });
-  });
   // Expiry badges: red when expired, amber within 30 days
   var today = new Date(); today.setHours(0, 0, 0, 0);
   document.querySelectorAll('.ep-exp[data-expiry]').forEach(function (el) {
