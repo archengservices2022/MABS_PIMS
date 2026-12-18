@@ -417,7 +417,12 @@
 
 /* Choose-or-type field: looks like a dropdown, accepts any text */
 .ep-form .ep-combo { background-image:url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23475569' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e"); background-repeat:no-repeat; background-position:right .7rem center; background-size:12px 10px; padding-right:2rem; }
-.ep-form .ep-combo::-webkit-calendar-picker-indicator { opacity:0; cursor:pointer; }
+.ep-combo-wrap { position:relative; }
+.ep-form .ep-combo { cursor:pointer; }
+.ep-combo-list { position:absolute; left:0; right:0; top:calc(100% + 2px); z-index:1060; margin:0; padding:2px 0; list-style:none; background:#fff; border:1px solid #94a3b8; border-radius:4px; box-shadow:0 6px 16px rgba(15,23,42,.14); max-height:230px; overflow-y:auto; }
+.ep-combo-list li { padding:6px 12px; font-size:13.5px; color:#0f172a; cursor:pointer; line-height:1.35; }
+.ep-combo-list li:hover { background:#f1f5f9; }
+.ep-combo-list li.active { background:#1967d2; color:#fff; }
 </style>
 
 {# ── helpers ─────────────────────────────────────────────────────────────── #}
@@ -477,9 +482,11 @@
       {% if v and v not in opts.split(',') %}<option value="{{ v }}" selected>{{ v }}</option>{% endif %}
     </select>
     {% elif ftype == 'combo' %}
-    <input class="form-control form-control-sm ep-combo" name="{{ key }}" list="epList_{{ key }}" value="{{ v }}" maxlength="80"
-           placeholder="Choose or type a {{ label|lower }}" autocomplete="off">
-    <datalist id="epList_{{ key }}">{% for o in opts.split(',') %}<option value="{{ o }}">{% endfor %}</datalist>
+    <div class="ep-combo-wrap">
+      <input class="form-control form-control-sm ep-combo" name="{{ key }}" value="{{ v }}" maxlength="80"
+             placeholder="Choose or type a {{ label|lower }}" autocomplete="off" role="combobox" aria-expanded="false">
+      <ul class="ep-combo-list" role="listbox" hidden>{% for o in opts.split(',') %}<li role="option" data-v="{{ o }}">{{ o }}</li>{% endfor %}</ul>
+    </div>
     {% elif ftype == 'textarea' %}
     <textarea class="form-control form-control-sm" name="{{ key }}" rows="2">{{ v }}</textarea>
     {% else %}
@@ -1396,6 +1403,39 @@
     var first = s.querySelector('.ep-form input, .ep-form select, .ep-form textarea');
     if (first) first.focus();
   };
+  // ── Choose-or-type box (looks like a normal dropdown, also accepts typing) ──
+  document.querySelectorAll('.ep-combo-wrap').forEach(function (wrap) {
+    var inp = wrap.querySelector('input'), list = wrap.querySelector('.ep-combo-list'), items = list.querySelectorAll('li'), hi = -1;
+    function visible() { return Array.prototype.filter.call(items, function (li) { return !li.hidden; }); }
+    function mark(i) {
+      var vis = visible(); hi = Math.max(-1, Math.min(i, vis.length - 1));
+      items.forEach(function (li) { li.classList.remove('active'); });
+      if (hi >= 0) { vis[hi].classList.add('active'); vis[hi].scrollIntoView({ block: 'nearest' }); }
+    }
+    function open(filter) {
+      var q = filter ? inp.value.trim().toLowerCase() : '', any = false;
+      items.forEach(function (li) { li.hidden = q && li.dataset.v.toLowerCase().indexOf(q) < 0; if (!li.hidden) any = true; });
+      list.hidden = !any; inp.setAttribute('aria-expanded', any ? 'true' : 'false');
+      var vis = visible(), cur = vis.findIndex(function (li) { return li.dataset.v.toLowerCase() === inp.value.trim().toLowerCase(); });
+      mark(cur);
+    }
+    function close() { list.hidden = true; inp.setAttribute('aria-expanded', 'false'); }
+    inp.addEventListener('click', function () { list.hidden ? open(false) : close(); });
+    inp.addEventListener('focus', function () { open(false); });
+    inp.addEventListener('input', function () { open(true); });
+    inp.addEventListener('blur', function () { setTimeout(close, 120); });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') { if (list.hidden) open(false); else mark(hi + 1); e.preventDefault(); }
+      else if (e.key === 'ArrowUp') { mark(hi - 1); e.preventDefault(); }
+      else if (e.key === 'Enter' && !list.hidden && hi >= 0) { inp.value = visible()[hi].dataset.v; close(); e.preventDefault(); }
+      else if (e.key === 'Escape') { close(); }
+    });
+    list.addEventListener('mousedown', function (e) {
+      var li = e.target.closest('li'); if (!li) return;
+      e.preventDefault(); inp.value = li.dataset.v; close();
+    });
+  });
+
   window.epCustomToggle = function (sel) {
     var inp = sel.parentNode.querySelector('[data-custom-for="' + sel.name + '"]');
     if (!inp) return;
