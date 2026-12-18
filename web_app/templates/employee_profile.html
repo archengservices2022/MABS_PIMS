@@ -678,6 +678,13 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
 /* Work & Pay Overview: dates stay on one line */
 .ep-pane[data-pane="overview"] .prof-table-wrap td:first-child,
 .ep-pane[data-pane="overview"] .prof-table-wrap th:first-child { white-space:nowrap; width:1%; }
+
+/* Required Documents: compact action buttons */
+.ep-check .ac { gap:4px; }
+.ep-check-up { display:inline-flex; align-items:center; gap:5px; border:1px solid #bfe3cb; background:#fff; color:#15803d; border-radius:6px; font-size:12px; font-weight:600; padding:3px 10px; cursor:pointer; }
+.ep-check-up:hover { background:#15803d; color:#fff; border-color:#15803d; }
+.ep-check-count { border:none; background:#eef2f6; color:#475569; border-radius:999px; font-size:11px; font-weight:700; padding:2px 8px; margin-right:2px; cursor:pointer; }
+.ep-check-count:hover { background:#dcfce7; color:#15803d; }
 </style>
 
 {# ── helpers ─────────────────────────────────────────────────────────────── #}
@@ -1080,13 +1087,24 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
               <span class="st"><i class="bi {{ 'bi-check-circle-fill' if _n else ('bi-dash-circle' if c in doc_optional else 'bi-x-circle') }}"></i></span>
               <span class="nm">{{ c }}{% if c in doc_optional %} <span class="ep-opt">Optional</span>{% endif %}</span>
               <span class="ac no-print">
-                {% if _n and c not in ('Profile Photograph', 'Digital Signature') %}<button type="button" class="ep-check-btn ghost" onclick="epShowDocs({{ c | tojson | forceescape }})">{{ _n }} file{{ '' if _n == 1 else 's' }}</button>
-                  {% set _d = documents | selectattr('category', 'equalto', c) | first %}
-                  {% if can_edit.get('documents') and _d and (is_admin or _d.get('uploaded_by_uid') == viewer_uid) %}<button type="button" class="ep-check-btn" onclick="epEditDocId('{{ _d.id }}')">Change</button>{% endif %}{% elif _n %}<button type="button" class="ep-check-btn ghost" onclick="epShowDocs({{ c | tojson | forceescape }})">1 file</button>{% endif %}
-                {% if can_edit.get('documents') %}
-                  {% if c == 'Profile Photograph' %}<button type="button" class="ep-check-btn" onclick="document.getElementById('epPhotoInput') && document.getElementById('epPhotoInput').click()">{{ 'Change' if _n else 'Upload' }}</button>
-                  {% elif c == 'Digital Signature' %}<button type="button" class="ep-check-btn" onclick="epOpenTab('personal'); epOpenSignPad && epOpenSignPad()">{{ 'Change' if _n else 'Add' }}</button>
-                  {% elif not _n %}<button type="button" class="ep-check-btn" onclick="epPickDoc({{ c | tojson | forceescape }})">Upload</button>{% endif %}
+                {% set _d = documents | selectattr('category', 'equalto', c) | first %}
+                {% if c == 'Profile Photograph' %}{% set _vu = url_for('employee_photo', uid=uid) ~ '?v=' ~ photo_version %}
+                {% elif c == 'Digital Signature' %}{% set _vu = url_for('employee_signature', uid=uid) ~ '?v=' ~ signature_version %}
+                {% elif _d %}{% set _vu = url_for('employee_document_file', uid=uid, doc_id=_d.id) ~ '?x=1' %}
+                {% else %}{% set _vu = '' %}{% endif %}
+                {% if _n and _vu %}
+                  {% if _n > 1 %}<button type="button" class="ep-check-count" onclick="epShowDocs({{ c | tojson | forceescape }})" title="Show all {{ _n }} files">{{ _n }} files</button>{% endif %}
+                  <a class="btn btn-xs btn-outline-primary" href="{{ _vu }}" target="_blank" title="View"><i class="bi bi-eye"></i></a>
+                  <a class="btn btn-xs btn-outline-teal" href="{{ _vu }}&download=1" title="Download"><i class="bi bi-download"></i></a>
+                  {% if can_edit.get('documents') %}
+                    {% if c == 'Profile Photograph' %}<button type="button" class="btn btn-xs btn-outline-secondary" title="Change" onclick="document.getElementById('epPhotoInput').click()"><i class="bi bi-pencil"></i></button>
+                    {% elif c == 'Digital Signature' %}<button type="button" class="btn btn-xs btn-outline-secondary" title="Change" onclick="epOpenTab('personal'); epOpenSignPad()"><i class="bi bi-pencil"></i></button>
+                    {% elif is_admin or _d.get('uploaded_by_uid') == viewer_uid %}<button type="button" class="btn btn-xs btn-outline-secondary" title="Edit / replace" onclick="epEditDocId('{{ _d.id }}')"><i class="bi bi-pencil"></i></button>{% endif %}
+                  {% endif %}
+                {% elif can_edit.get('documents') %}
+                  {% if c == 'Profile Photograph' %}<button type="button" class="ep-check-up" onclick="document.getElementById('epPhotoInput').click()"><i class="bi bi-upload"></i> Upload</button>
+                  {% elif c == 'Digital Signature' %}<button type="button" class="ep-check-up" onclick="epOpenTab('personal'); epOpenSignPad()"><i class="bi bi-pen"></i> Add</button>
+                  {% else %}<button type="button" class="ep-check-up" onclick="epPickDoc({{ c | tojson | forceescape }})"><i class="bi bi-upload"></i> Upload</button>{% endif %}
                 {% endif %}
               </span>
             </div>
