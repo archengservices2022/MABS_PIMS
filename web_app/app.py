@@ -22390,6 +22390,51 @@ def employee_document_delete(uid, doc_id):
     return jsonify({"ok": True})
 
 
+@app.route("/employee_profile/<uid>/documents/<doc_id>/edit", methods=["POST"])
+@login_required
+def employee_document_edit(uid, doc_id):
+    """Edit a document's title / category / notes and optionally replace its file —
+    admin / accountant, or the person who uploaded it."""
+    meta = fb_get(f"/employee_documents/{uid}/{doc_id}") or {}
+    if not meta:
+        return jsonify({"error": "Document not found."}), 404
+    role = normalize_role(session.get("user_role", ""))
+    if not _emp_details_can_edit(uid, "documents") or (
+            role not in ("admin", "accountant") and meta.get("uploaded_by_uid") != session.get("user_uid", "")):
+        return jsonify({"error": "Only an admin or the uploader can edit this document."}), 403
+    upd = {}
+    title = (request.form.get("title") or "").strip()[:150]
+    if title:
+        upd["title"] = title
+    if "category" in request.form:
+        category = (request.form.get("category") or "").strip()
+        category = _EMP_DOC_ALIASES.get(category, category)
+        upd["category"] = category if category in EMP_DOC_CATEGORIES else "Other Supporting Documents"
+    if "notes" in request.form:
+        upd["notes"] = (request.form.get("notes") or "").strip()[:500]
+    f = request.files.get("file")
+    if f and f.filename:
+        raw = f.read()
+        if not raw:
+            return jsonify({"error": "The file is empty."}), 400
+        if len(raw) > _EMP_DOC_MAX_MB * 1024 * 1024:
+            return jsonify({"error": f"File is too large (max {_EMP_DOC_MAX_MB} MB)."}), 400
+        if not fb_update(f"/employee_document_files/{doc_id}", {"data": base64.b64encode(raw).decode("ascii"),
+                                                              "employee_uid": uid}):
+            return jsonify({"error": "Could not save the file."}), 500
+        upd.update({"filename": os.path.basename(f.filename).replace('"', "").strip()[:150] or "document",
+                    "mime": (f.content_type or "application/octet-stream")[:100], "size": len(raw),
+                    "uploaded_at": datetime.now(timezone.utc).isoformat(),
+                    "uploaded_by": session.get("user_name", "")})
+    if not upd:
+        return jsonify({"ok": True})
+    upd["updated_at"] = datetime.now(timezone.utc).isoformat()
+    upd["updated_by"] = session.get("user_name", "")
+    if not fb_update(f"/employee_documents/{uid}/{doc_id}", upd):
+        return jsonify({"error": "Could not save the changes."}), 500
+    return jsonify({"ok": True})
+
+
 @app.route("/employee_profile/<uid>/pdf")
 @login_required
 def employee_profile_pdf(uid):

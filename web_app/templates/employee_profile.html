@@ -880,7 +880,9 @@
               <span class="st"><i class="bi {{ 'bi-check-circle-fill' if _n else ('bi-dash-circle' if c in doc_optional else 'bi-x-circle') }}"></i></span>
               <span class="nm">{{ c }}{% if c in doc_optional %} <span class="ep-opt">Optional</span>{% endif %}</span>
               <span class="ac no-print">
-                {% if _n and c not in ('Profile Photograph', 'Digital Signature') %}<button type="button" class="ep-check-btn ghost" onclick="epShowDocs({{ c | tojson | forceescape }})">{{ _n }} file{{ '' if _n == 1 else 's' }}</button>{% elif _n %}<a class="ep-check-btn ghost" href="{{ (url_for('employee_photo', uid=uid) ~ '?v=' ~ photo_version) if c == 'Profile Photograph' else (url_for('employee_signature', uid=uid) ~ '?v=' ~ signature_version) }}" target="_blank" style="text-decoration:none;"><i class="bi bi-eye"></i> View</a>{% endif %}
+                {% if _n and c not in ('Profile Photograph', 'Digital Signature') %}<button type="button" class="ep-check-btn ghost" onclick="epShowDocs({{ c | tojson | forceescape }})">{{ _n }} file{{ '' if _n == 1 else 's' }}</button>
+                  {% set _d = documents | selectattr('category', 'equalto', c) | first %}
+                  {% if can_edit.get('documents') and _d and (is_admin or _d.get('uploaded_by_uid') == viewer_uid) %}<button type="button" class="ep-check-btn" onclick="epEditDocId('{{ _d.id }}')">Change</button>{% endif %}{% elif _n %}<a class="ep-check-btn ghost" href="{{ (url_for('employee_photo', uid=uid) ~ '?v=' ~ photo_version) if c == 'Profile Photograph' else (url_for('employee_signature', uid=uid) ~ '?v=' ~ signature_version) }}" target="_blank" style="text-decoration:none;"><i class="bi bi-eye"></i> View</a>{% endif %}
                 {% if can_edit.get('documents') %}
                   {% if c == 'Profile Photograph' %}<button type="button" class="ep-check-btn" onclick="document.getElementById('epPhotoInput') && document.getElementById('epPhotoInput').click()">{{ 'Change' if _n else 'Upload' }}</button>
                   {% elif c == 'Digital Signature' %}<button type="button" class="ep-check-btn" onclick="epOpenTab('personal'); epOpenSignPad && epOpenSignPad()">{{ 'Change' if _n else 'Add' }}</button>
@@ -1346,6 +1348,35 @@
   </div>{# /right column #}
 </div>{# /ep-layout #}
 
+{% if can_edit.get('documents') %}
+<div class="modal fade" id="epDocEditModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content ep-upload" onsubmit="return epSaveDocEdit(event)" style="border:none;border-radius:14px;padding:0;background:#fff;">
+      <div class="modal-header" style="background:linear-gradient(90deg,#e6f4ea,#f1f9f3);border-radius:14px 14px 0 0;padding:12px 20px;">
+        <h6 class="modal-title" style="font-weight:700;"><i class="bi bi-pencil-square" style="color:#15803d;"></i> Edit Document</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" style="padding:16px 20px 18px;">
+        <input type="hidden" name="id">
+        <div class="mb-2"><label>Document Title</label><input class="form-control form-control-sm" name="title" required maxlength="150"></div>
+        <div class="mb-2"><label>Category</label>
+          <select class="form-select form-select-sm" name="category">
+            {% for g, cats in doc_groups %}<optgroup label="{{ g }}">{% for c in cats %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</optgroup>{% endfor %}
+          </select></div>
+        <div class="mb-2"><label>Notes <span style="font-weight:400;color:#94a3b8;">(optional)</span></label><input class="form-control form-control-sm" name="notes" maxlength="500"></div>
+        <div><label>Replace File <span style="font-weight:400;color:#94a3b8;">(optional · current: <span class="ep-cur-file"></span>)</span></label>
+          <input class="form-control form-control-sm" type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.heic,.doc,.docx,.xls,.xlsx,.csv"></div>
+      </div>
+      <div class="modal-footer" style="padding:12px 20px;">
+        <span class="ep-msg me-auto"></span>
+        <button type="button" class="btn-ep-outline" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn-ep"><i class="bi bi-check-lg"></i> Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
 <!-- Documents tab: uploaded files across the full page width -->
 <div class="ep-pane ep-wide" data-pane="documents">
   <div class="ep-section ep-docs-wide">
@@ -1382,13 +1413,17 @@
           <td class="text-end ep-doc-actions no-print" style="white-space:nowrap;">
             <a href="{{ p.url }}" target="_blank" title="Open"><i class="bi bi-eye"></i></a>
             <a href="{{ p.url }}&download=1" title="Download"><i class="bi bi-download"></i></a>
+            {% if can_edit.get('documents') %}
+            {% if p.cat == 'Digital Signature' %}<button type="button" title="Change" onclick="epOpenTab('personal'); epOpenSignPad()"><i class="bi bi-pencil-square"></i></button>
+            {% else %}<button type="button" title="Change" onclick="document.getElementById('epPhotoInput').click()"><i class="bi bi-pencil-square"></i></button>{% endif %}
+            {% endif %}
           </td>
         </tr>
         {% endfor %}
         {% for d in documents %}
         {% set _m = (d.get('mime') or '')|lower %}{% set _fn = (d.get('filename') or '')|lower %}
         {% set _kind = 'pdf' if 'pdf' in _m else ('img' if _m.startswith('image/') else ('doc' if (_fn.endswith('.doc') or _fn.endswith('.docx')) else ('xls' if (_fn.endswith('.xls') or _fn.endswith('.xlsx') or _fn.endswith('.csv')) else 'other'))) %}
-        <tr data-cat="{{ d.get('category') }}">
+        <tr data-cat="{{ d.get('category') }}" data-id="{{ d.id }}" data-title="{{ d.get('title') or '' }}" data-notes="{{ d.get('notes') or '' }}" data-file="{{ d.get('filename') or '' }}">
           <td>
             <div class="d-flex align-items-center gap-2">
               <span class="ep-doc-icon {{ _kind }}"><i class="bi {{ {'pdf':'bi-file-earmark-pdf-fill','img':'bi-file-earmark-image-fill','doc':'bi-file-earmark-word-fill','xls':'bi-file-earmark-excel-fill'}.get(_kind, 'bi-file-earmark-fill') }}"></i></span>
@@ -1403,6 +1438,9 @@
           <td class="text-end ep-doc-actions no-print" style="white-space:nowrap;">
             <a href="{{ url_for('employee_document_file', uid=uid, doc_id=d.id) }}" target="_blank" title="Open"><i class="bi bi-eye"></i></a>
             <a href="{{ url_for('employee_document_file', uid=uid, doc_id=d.id) }}?download=1" title="Download"><i class="bi bi-download"></i></a>
+            {% if can_edit.get('documents') and (is_admin or d.get('uploaded_by_uid') == viewer_uid) %}
+            <button type="button" title="Edit" onclick="epEditDoc(this)"><i class="bi bi-pencil-square"></i></button>
+            {% endif %}
             {% if is_admin or d.get('uploaded_by_uid') == viewer_uid %}
             <button type="button" title="Delete" onclick="epDeleteDoc('{{ d.id }}', this)"><i class="bi bi-trash"></i></button>
             {% endif %}
@@ -1843,6 +1881,34 @@
     post(BASE + '/documents/' + id + '/delete', {}).then(function (d) {
       if (d && d.ok) reloadOn('documents'); else { btn.disabled = false; alert((d && d.error) || 'Could not delete.'); }
     });
+  };
+  window.epEditDoc = function (btn) {
+    var tr = btn.closest('tr'), m = document.getElementById('epDocEditModal'); if (!m || !tr) return;
+    var f = m.querySelector('form'); f.reset();
+    f.elements.id.value = tr.dataset.id; f.elements.title.value = tr.dataset.title || ''; f.elements.notes.value = tr.dataset.notes || '';
+    f.elements.category.value = tr.dataset.cat || '';
+    if (!f.elements.category.value) f.elements.category.value = 'Other Supporting Documents';
+    m.querySelector('.ep-cur-file').textContent = tr.dataset.file || '';
+    var msg = f.querySelector('.ep-msg'); msg.textContent = ''; msg.style.color = '';
+    bootstrap.Modal.getOrCreateInstance(m).show();
+  };
+  window.epEditDocId = function (id) {
+    var tr = document.querySelector('.ep-docs tr[data-id="' + id + '"]');
+    if (tr) epEditDoc(tr.querySelector('td'));
+  };
+  window.epSaveDocEdit = function (ev) {
+    ev.preventDefault();
+    var f = ev.target, btn = f.querySelector('button[type=submit]'), msg = f.querySelector('.ep-msg');
+    var fd = new FormData(f), id = fd.get('id'); fd.delete('id');
+    var file = f.elements.file.files[0];
+    if (!file) fd.delete('file');
+    else if (file.size > {{ doc_max_mb }} * 1024 * 1024) { msg.textContent = 'File is too large (max {{ doc_max_mb }} MB).'; msg.style.color = '#dc2626'; return false; }
+    btn.disabled = true; msg.textContent = 'Saving…'; msg.style.color = '#64748b';
+    post(BASE + '/documents/' + id + '/edit', fd, true).then(function (d) {
+      if (d && d.ok) reloadOn('documents');
+      else { btn.disabled = false; msg.textContent = (d && d.error) || 'Could not save.'; msg.style.color = '#dc2626'; }
+    });
+    return false;
   };
   window.epCancelDoc = function () {
     var f = document.getElementById('epDocForm'); if (!f) return;
