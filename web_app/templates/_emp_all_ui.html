@@ -46,6 +46,15 @@
 .ea .ea-stat.amber  .ea-stat-ic { background:#fdf0d9; color:#d97706; }
 .ea .ea-stat.green::after  { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 80' preserveAspectRatio='none'%3E%3Cpath d='M0 80 C70 76 110 40 200 10 L200 80 Z' fill='%23d8f1e0'/%3E%3C/svg%3E"); }
 .ea .ea-stat.blue::after   { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 80' preserveAspectRatio='none'%3E%3Cpath d='M0 80 C70 76 110 40 200 10 L200 80 Z' fill='%23d9e6fb'/%3E%3C/svg%3E"); }
+.ea .ea-stat.teal { background:linear-gradient(120deg,#ffffff 0%,#ecfbf8 100%) !important; }
+.ea .ea-stat.teal .ea-stat-ic { background:#d5f5ee; color:#0d9488; }
+.ea .ea-stat.teal::after { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 80' preserveAspectRatio='none'%3E%3Cpath d='M0 80 C70 76 110 40 200 10 L200 80 Z' fill='%23c6efe6'/%3E%3C/svg%3E"); }
+.ea .ea-stat.indigo { background:linear-gradient(120deg,#ffffff 0%,#f0f0fe 100%) !important; }
+.ea .ea-stat.indigo .ea-stat-ic { background:#e3e4fd; color:#4f46e5; }
+.ea .ea-stat.indigo::after { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 80' preserveAspectRatio='none'%3E%3Cpath d='M0 80 C70 76 110 40 200 10 L200 80 Z' fill='%23dcdcfb'/%3E%3C/svg%3E"); }
+.ea .ea-stat.pink { background:linear-gradient(120deg,#ffffff 0%,#fdf0f7 100%) !important; }
+.ea .ea-stat.pink .ea-stat-ic { background:#fbe1ef; color:#db2777; }
+.ea .ea-stat.pink::after { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 80' preserveAspectRatio='none'%3E%3Cpath d='M0 80 C70 76 110 40 200 10 L200 80 Z' fill='%23f8d3e6'/%3E%3C/svg%3E"); }
 .ea .ea-stat.purple::after { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 80' preserveAspectRatio='none'%3E%3Cpath d='M0 80 C70 76 110 40 200 10 L200 80 Z' fill='%23e8dcfb'/%3E%3C/svg%3E"); }
 .ea .ea-stat.amber::after  { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 80' preserveAspectRatio='none'%3E%3Cpath d='M0 80 C70 76 110 40 200 10 L200 80 Z' fill='%23fde6c4'/%3E%3C/svg%3E"); }
 
@@ -110,17 +119,21 @@ document.addEventListener('DOMContentLoaded', function () {
   if (grid && grid.children.length && !grid.classList.contains('ea-stats') && !grid.classList.contains('data-table')) {
     grid.classList.add('ea-stats');
     var tones = ['green', 'blue', 'purple', 'amber'];
+    var spare = ['green', 'teal', 'blue', 'purple', 'indigo', 'pink', 'amber'], used = {};
     var icons = [[/pending|awaiting/i, 'bi-hourglass-split', 'amber'], [/outstanding|balance/i, 'bi-hourglass-split', 'amber'],
                  [/reject/i, 'bi-x-octagon', 'red'], [/draft/i, 'bi-pencil-square', 'purple'], [/submitted/i, 'bi-send', 'blue'],
                  [/^\s*open/i, 'bi-folder2-open', 'blue'], [/closed|settled/i, 'bi-check2-circle', 'green'],
                  [/recovered/i, 'bi-arrow-repeat', 'green'], [/bonus/i, 'bi-gift', 'blue'], [/paid record/i, 'bi-receipt', 'purple'],
-                 [/approved/i, 'bi-check2-circle', 'blue'], [/hour/i, 'bi-clock', 'green'], [/day|leave|time off/i, 'bi-calendar-check', 'green'],
+                 [/approved/i, 'bi-check2-circle', 'teal'], [/hour/i, 'bi-clock', 'green'], [/day|leave|time off/i, 'bi-calendar-check', 'green'],
                  [/project/i, 'bi-folder2-open', 'green'], [/advance/i, 'bi-wallet2', 'green'], [/claim|medical/i, 'bi-heart-pulse', 'green'],
                  [/salary|amount|total/i, 'bi-database', 'green']];
     Array.prototype.forEach.call(grid.children, function (card, i) {
       var label = (card.firstElementChild && card.firstElementChild.textContent) || '';
       var m = icons.filter(function (x) { return x[0].test(label); })[0];
-      card.classList.add('ea-stat', m ? m[2] : tones[i % 4]);
+      var tone = m ? m[2] : tones[i % 4];
+      if (used[tone]) tone = spare.filter(function (t) { return !used[t]; })[0] || tone;
+      used[tone] = 1;
+      card.classList.add('ea-stat', tone);
       var body = document.createElement('div'); body.className = 'ea-stat-body';
       while (card.firstChild) body.appendChild(card.firstChild);
       var ic = document.createElement('span'); ic.className = 'ea-stat-ic';
