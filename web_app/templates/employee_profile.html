@@ -413,8 +413,18 @@
           </div>
           {% if can_edit.get('personal') %}
           <form class="ep-form" onsubmit="return epSave(event, 'personal')">
-            <div class="ep-fgrid">{{ form_fields('personal', detail_sections['personal']) }}</div>
-            <div class="ep-hint"><i class="bi bi-info-circle"></i> Name and login email are changed from Settings → Users, so they stay in sync across the app.</div>
+            <div class="ep-fgrid">
+              <div class="full">
+                <label>Full Name</label>
+                {% if is_admin %}
+                <input class="form-control form-control-sm" name="full_name" value="{{ name }}" required maxlength="120">
+                {% else %}
+                <input class="form-control form-control-sm" value="{{ name }}" disabled>
+                {% endif %}
+              </div>
+              {{ form_fields('personal', detail_sections['personal']) }}
+            </div>
+            <div class="ep-hint"><i class="bi bi-info-circle"></i> {% if is_admin %}Changing the name also updates it on this employee's timesheets, expenses, salaries and other records. {% else %}Your name can be changed by an admin. {% endif %}The login email is changed from Settings → Users.</div>
             <div class="ep-form-actions">
               <span class="ep-msg"></span>
               <button type="button" class="btn-ep-outline" onclick="epCancel(this)">Cancel</button>
@@ -504,7 +514,6 @@
             <div class="ep-row"><span class="lbl">Status</span><span class="sep">:</span><span class="val" style="color:{{ '#b91c1c' if _status == 'Terminated' else '#15803d' }};">{{ _status }}</span></div>
             <div class="ep-row"><span class="lbl">System Role</span><span class="sep">:</span><span class="val">{{ role|capitalize or '—' }}</span></div>
             <div class="ep-row"><span class="lbl">Login Email</span><span class="sep">:</span><span class="val">{{ email or '—' }}</span></div>
-            <div class="ep-row"><span class="lbl">Region</span><span class="sep">:</span><span class="val">{{ region or '—' }}</span></div>
             <div class="ep-row"><span class="lbl">Tenure</span><span class="sep">:</span><span class="val">{{ tenure_label or '—' }}</span></div>
             <div class="ep-row"><span class="lbl">Profile Created</span><span class="sep">:</span><span class="val">{{ (account_created | format_date) if account_created else '—' }}</span></div>
             {% if terminated_at %}

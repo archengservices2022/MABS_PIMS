@@ -22010,6 +22010,24 @@ def employee_details_save(uid, section):
             user_updates[key] = val
         else:
             detail_updates[f"{section}/{key}"] = val
+    # Full name (Personal section, admin/accountant only). Same rename + record sync
+    # as Settings -> Users, so timesheets, expenses, salaries etc. follow the new name.
+    rename_from = rename_to = None
+    if section == "personal" and "full_name" in data:
+        new_name = " ".join(str(data.get("full_name") or "").split())[:120]
+        if normalize_role(session.get("user_role", "")) not in ("admin", "accountant"):
+            pass  # employees cannot rename themselves; field is ignored
+        elif not new_name:
+            return jsonify({"error": "Full name cannot be empty."}), 400
+        else:
+            cur = fb_get(f"/users/{uid}") or {}
+            old_name = cur.get("display_name") or cur.get("username") or ""
+            if new_name != old_name:
+                user_updates["username"] = new_name
+                if cur.get("display_name"):
+                    user_updates["display_name"] = new_name
+                if old_name:
+                    rename_from, rename_to = old_name, new_name
     ok = True
     if detail_updates:
         detail_updates["updated_at"] = now_iso
@@ -22021,6 +22039,14 @@ def employee_details_save(uid, section):
         cache_bust("all_users")
     if not ok:
         return jsonify({"error": "Could not save. Please try again."}), 500
+    if rename_from and rename_to:
+        cur_email = (fb_get(f"/users/{uid}") or {}).get("email", "")
+        _backfill_salary_emails(rename_from, rename_to, cur_email)
+        _sync_user_display_name(rename_from, rename_to, cur_email)
+        cache_bust("all_users")
+        if session.get("user_uid", "") == uid:
+            session["user_name"] = rename_to
+            session.modified = True
     return jsonify({"ok": True})
 
 
