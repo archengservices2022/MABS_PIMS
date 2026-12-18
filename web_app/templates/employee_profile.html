@@ -388,6 +388,7 @@
 .ep-sign-actions { margin-top:6px; }
 .ep-sign-actions button { padding:3px 6px; font-size:12px; }
 .ep-section { margin-bottom:12px; }
+.ep-empid { margin-top:1px; margin-bottom:4px; font-size:12.5px; font-weight:600; color:#475569; }
 </style>
 
 {# ── helpers ─────────────────────────────────────────────────────────────── #}
@@ -572,9 +573,9 @@
       </div>
       <span class="ep-status {{ 'terminated' if _status == 'Terminated' else 'active' }}"><span class="dot"></span>{{ _status }}</span>
       <div class="ep-name" data-bind="full_name">{{ name or '—' }}</div>
+      <div class="ep-empid" data-bind="emp_id">{{ emp_id }}</div>
       <div class="ep-desig" data-bind="title">{{ title or role|capitalize or '—' }}</div>
       <div><span class="ep-dept" data-bind="department">{{ dept }}</span></div>
-      <div class="ep-empid" data-bind="emp_id">{{ emp_id }}</div>
       <div class="ep-contact-btns no-print">
         <a {% if phone %}href="tel:{{ phone }}"{% endif %} class="{{ '' if phone else 'disabled' }}" title="{{ 'Call ' ~ phone if phone else 'No phone number' }}" data-bind-href="phone"><i class="bi bi-telephone"></i></a>
         <a {% if email %}href="mailto:{{ email }}"{% endif %} class="{{ '' if email else 'disabled' }}" title="{{ 'Email ' ~ email if email else 'No email' }}"><i class="bi bi-envelope"></i></a>
