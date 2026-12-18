@@ -396,6 +396,18 @@
 .ep-term-btn.reactivate:hover { background:#f0fdf4; border-color:#16a34a; }
 .ep-section.editing .ep-term-btn { display:none; }
 .ep-profile .ep-edit-profile { margin-top:12px; }
+
+/* ⋮ menu: top-right of the photo */
+.ep-more { top:22px !important; left:auto !important; right:24px; }
+.ep-more-btn { width:32px; height:32px; border-radius:50% !important; background:rgba(255,255,255,.92) !important; color:#0f172a !important; font-size:16px; box-shadow:0 2px 8px rgba(15,23,42,.18); backdrop-filter:blur(4px); transition:all .15s; }
+.ep-more-btn:hover, .ep-more-btn[aria-expanded="true"] { background:#fff !important; color:#15803d !important; box-shadow:0 3px 12px rgba(15,23,42,.25); }
+.ep-more .dropdown-menu { min-width:190px; padding:6px; border-radius:10px; border:1px solid #e2e8f0; margin-top:6px !important; }
+.ep-more .dropdown-item { border-radius:7px; padding:7px 10px; font-size:13px; font-weight:500; }
+.ep-more .dropdown-item i { width:18px; color:#64748b; }
+.ep-more .dropdown-item:hover { background:#f0fdf4; color:#15803d; }
+.ep-more .dropdown-item:hover i { color:#15803d; }
+.ep-more .dropdown-item.text-danger i { color:#dc2626; }
+.ep-more .dropdown-item.text-danger:hover { background:#fef2f2; color:#b91c1c !important; }
 </style>
 
 {# ── helpers ─────────────────────────────────────────────────────────────── #}
