@@ -21972,11 +21972,55 @@ EMP_DETAIL_SECTIONS = {
     ],
 }
 # List sections: each entry is a small record; columns shown in the table / form.
+# Education / experience follow Bangladesh and US conventions. Each column is
+# (key, label, type, options); "combo" options are {group: [suggestions]} where the
+# group matches the row's Country ("" = shown for every country).
+_BD_BOARDS = ["Dhaka Board", "Rajshahi Board", "Cumilla Board", "Jashore Board", "Chattogram Board",
+              "Barishal Board", "Sylhet Board", "Dinajpur Board", "Mymensingh Board",
+              "Madrasah Board", "Technical Board", "Cambridge (O/A Level)", "Edexcel (O/A Level)"]
+_US_STATES = ["Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware",
+              "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky",
+              "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota", "Mississippi",
+              "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey", "New Mexico",
+              "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon", "Pennsylvania",
+              "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah", "Vermont",
+              "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming", "District of Columbia"]
+EMP_COUNTRIES = ["Bangladesh", "United States", "Other"]
 EMP_DETAIL_LISTS = {
-    "education": [("degree", "Degree / Certificate"), ("institution", "Institution"),
-                  ("major", "Subject / Major"), ("year", "Passing Year"), ("result", "Result / GPA")],
-    "experience": [("company", "Company"), ("position", "Position"), ("from_date", "From"),
-                   ("to_date", "To"), ("responsibilities", "Responsibilities")],
+    "education": [
+        ("country", "Country", "select", EMP_COUNTRIES),
+        ("degree", "Degree / Level", "combo", {
+            "Bangladesh": ["SSC", "Dakhil", "O Level", "HSC", "Alim", "A Level", "Diploma in Engineering",
+                           "BSc in Engineering", "Bachelor of Science (BSc)", "Bachelor of Arts (BA)",
+                           "Bachelor of Business Administration (BBA)", "Bachelor (Honours)",
+                           "Master of Science (MSc)", "Master of Engineering (MEng)",
+                           "Master of Business Administration (MBA)", "Master of Arts (MA)", "MPhil", "PhD"],
+            "United States": ["High School Diploma", "GED", "Associate Degree", "Bachelor's Degree (BS)",
+                              "Bachelor's Degree (BA)", "Master's Degree (MS)", "Master's Degree (MEng)",
+                              "MBA", "Doctorate (PhD)", "Professional Degree", "Professional Certificate"]}),
+        ("major", "Group / Major", "combo", {
+            "Bangladesh": ["Science", "Business Studies", "Humanities"],
+            "": ["Civil Engineering", "Mechanical Engineering", "Electrical Engineering",
+                 "Electrical & Electronic Engineering", "Computer Science & Engineering", "Architecture",
+                 "Industrial Engineering", "Chemical Engineering", "Business Administration",
+                 "Accounting", "Finance"]}),
+        ("institution", "Institution", "text", ""),
+        ("board", "Board / State", "combo", {"Bangladesh": _BD_BOARDS, "United States": _US_STATES}),
+        ("year", "Passing Year", "year", ""),
+        ("result_type", "Result Type", "select", ["GPA (out of 5.00)", "CGPA (out of 4.00)", "GPA (out of 4.0)",
+                                                 "Division / Class", "Percentage", "Grade", "Pass"]),
+        ("result", "Result", "text", ""),
+    ],
+    "experience": [
+        ("company", "Company", "text", ""),
+        ("position", "Position / Title", "text", ""),
+        ("employment_type", "Employment Type", "select", ["Full-time", "Part-time", "Contract", "Internship", "Freelance"]),
+        ("country", "Country", "select", EMP_COUNTRIES),
+        ("location", "City / State", "text", ""),
+        ("from_date", "From", "date", ""),
+        ("to_date", "To (leave empty if current)", "date", ""),
+        ("responsibilities", "Responsibilities", "textarea", ""),
+    ],
 }
 # Fields that already live on /users/<uid> and are used elsewhere in the app.
 EMP_USER_FIELDS = {"phone", "emp_id", "title", "department", "hire_date"}
@@ -22015,13 +22059,15 @@ def employee_details_save(uid, section):
     who = session.get("user_name", "")
 
     if section in EMP_DETAIL_LISTS:
-        cols = [c for c, _ in EMP_DETAIL_LISTS[section]]
+        spec = EMP_DETAIL_LISTS[section]
+        cols = [c[0] for c in spec]
+        typed = [c[0] for c in spec if c[2] != "select"]   # a row with only dropdowns picked is empty
         rows = []
         for item in (data.get("items") or [])[:50]:
             if not isinstance(item, dict):
                 continue
-            row = {c: str(item.get(c, "") or "").strip()[:500] for c in cols}
-            if any(row.values()):
+            row = {c: str(item.get(c, "") or "").strip()[:1000] for c in cols}
+            if any(row[c] for c in typed):
                 rows.append(row)
         ok = fb_update(f"/employee_details/{uid}", {section: rows or None,
                                                    "updated_at": now_iso, "updated_by": who})

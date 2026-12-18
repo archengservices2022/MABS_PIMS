@@ -427,6 +427,22 @@
 /* Family & Emergency tab: a little roomier (not stretched) */
 .ep-pane[data-pane="family"] .ep-sec-body { padding:8px 14px 12px; }
 .ep-pane[data-pane="family"] .ep-row { padding:6px 8px; }
+
+/* Education & Experience */
+.ep-lcard { position:relative; border:1px solid #e2e8f0; border-radius:12px; padding:14px 46px 14px 14px; margin-bottom:12px; background:#fbfdfc; }
+.ep-lcard-del { position:absolute; top:10px; right:10px; width:30px; height:30px; border-radius:8px; border:1px solid #fecaca; background:#fff; color:#b91c1c; font-size:13px; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+.ep-lcard-del:hover { background:#fef2f2; }
+.ep-lgrid { grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px 14px; }
+@media (max-width:1300px){ .ep-lgrid { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+.ep-lview .ep-ltable td { vertical-align:top; }
+.ep-lmain { font-weight:700; color:#0f172a; }
+.ep-lsub { font-size:12px; color:#64748b; margin-top:2px; }
+.ep-lsub-in { font-size:12px; color:#64748b; font-weight:500; }
+.ep-present { display:inline-block; background:#dcfce7; color:#15803d; font-size:11.5px; font-weight:700; padding:1px 8px; border-radius:6px; }
+.ep-lresp { white-space:pre-line; max-width:360px; color:#334155; font-size:12.5px; }
+.ep-cc { display:inline-block; font-size:10px; font-weight:800; letter-spacing:.4px; padding:1px 5px; border-radius:4px; margin-right:5px; vertical-align:1px; }
+.ep-cc.bd { background:#dcfce7; color:#166534; }
+.ep-cc.us { background:#dbeafe; color:#1e40af; }
 </style>
 
 {# ── helpers ─────────────────────────────────────────────────────────────── #}
@@ -523,6 +539,39 @@
 </div>
 {%- endmacro %}
 
+{% macro lfield(c, l, t, opts, v) -%}
+<div class="{{ 'full' if t == 'textarea' else '' }}">
+  <label>{{ l }}</label>
+  {% if t == 'select' %}
+  <select class="form-select form-select-sm" data-col="{{ c }}">
+    <option value="">— Select —</option>
+    {% for o in opts %}<option value="{{ o }}" {% if v == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
+    {% if v and v not in opts %}<option value="{{ v }}" selected>{{ v }}</option>{% endif %}
+  </select>
+  {% elif t == 'combo' %}
+  <div class="ep-combo-wrap">
+    <input class="form-control form-control-sm ep-combo" data-col="{{ c }}" value="{{ v }}" maxlength="120" placeholder="Choose or type" autocomplete="off">
+    <ul class="ep-combo-list" hidden>{% for g, vals in opts.items() %}{% for o in vals %}<li data-v="{{ o }}" data-group="{{ g }}">{{ o }}</li>{% endfor %}{% endfor %}</ul>
+  </div>
+  {% elif t == 'year' %}
+  <input class="form-control form-control-sm" data-col="{{ c }}" type="number" min="1950" max="2100" step="1" placeholder="e.g. 2018" value="{{ v }}">
+  {% elif t == 'textarea' %}
+  <textarea class="form-control form-control-sm" data-col="{{ c }}" rows="2">{{ v }}</textarea>
+  {% else %}
+  <input class="form-control form-control-sm" data-col="{{ c }}" type="{{ 'date' if t == 'date' else 'text' }}" value="{{ v }}">
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{% macro lcard(sec, cols, r) -%}
+<div class="ep-lcard">
+  <button type="button" class="ep-lcard-del" onclick="this.closest('.ep-lcard').remove()" title="Remove this entry"><i class="bi bi-trash3"></i></button>
+  <div class="ep-fgrid ep-lgrid">
+    {% for c, l, t, opts in cols %}{{ lfield(c, l, t, opts, (r.get(c) or '') if r else '') }}{% endfor %}
+  </div>
+</div>
+{%- endmacro %}
+
 {% macro list_card(sec, title, icon) -%}
 {% set cols = detail_lists[sec] %}
 {% set rows = details.get(sec) or [] %}
@@ -534,31 +583,15 @@
   </div>
   <div class="ep-sec-body" style="padding:0;">
     <div class="ep-view table-responsive">
-      <table class="ep-ltable">
-        <thead><tr>{% for c, l in cols %}<th>{{ l }}</th>{% endfor %}</tr></thead>
-        <tbody>
-        {% for r in rows %}
-        <tr>{% for c, l in cols %}<td>{% if c in ('from_date','to_date') and r.get(c) %}{{ r.get(c) | format_date }}{% else %}{{ r.get(c) or '—' }}{% endif %}</td>{% endfor %}</tr>
-        {% else %}
-        <tr><td class="empty" colspan="{{ cols|length }}">No {{ title|lower }} added yet.</td></tr>
-        {% endfor %}
-        </tbody>
-      </table>
+      <div class="ep-lview" data-kind="{{ sec }}" data-rows='{{ rows | tojson | forceescape }}'></div>
     </div>
     {% if can_edit.get(sec) %}
     <form class="ep-form" style="padding:14px 16px;" onsubmit="return epSaveList(event, '{{ sec }}')">
-      <div class="table-responsive">
-      <table class="ep-ltable ep-ledit">
-        <thead><tr>{% for c, l in cols %}<th>{{ l }}</th>{% endfor %}<th></th></tr></thead>
-        <tbody class="ep-lrows">
-        {% for r in rows %}
-        <tr>{% for c, l in cols %}<td><input class="form-control form-control-sm" data-col="{{ c }}" type="{{ 'date' if c in ('from_date','to_date') else 'text' }}" value="{{ r.get(c) or '' }}"></td>{% endfor %}<td><button type="button" class="ep-row-del" onclick="this.closest('tr').remove()" title="Remove"><i class="bi bi-trash"></i></button></td></tr>
-        {% endfor %}
-        </tbody>
-      </table>
+      <div class="ep-lrows">
+        {% for r in rows %}{{ lcard(sec, cols, r) }}{% endfor %}
       </div>
-      <template class="ep-lrow-tpl"><tr>{% for c, l in cols %}<td><input class="form-control form-control-sm" data-col="{{ c }}" type="{{ 'date' if c in ('from_date','to_date') else 'text' }}"></td>{% endfor %}<td><button type="button" class="ep-row-del" onclick="this.closest('tr').remove()" title="Remove"><i class="bi bi-trash"></i></button></td></tr></template>
-      <button type="button" class="btn-ep-outline mt-2" onclick="epAddRow(this)"><i class="bi bi-plus-lg"></i> Add row</button>
+      <template class="ep-lrow-tpl">{{ lcard(sec, cols, none) }}</template>
+      <button type="button" class="btn-ep-outline" onclick="epAddRow(this)"><i class="bi bi-plus-lg"></i> Add {{ 'education' if sec == 'education' else 'experience' }}</button>
       <div class="ep-form-actions">
         <span class="ep-msg"></span>
         <button type="button" class="btn-ep-outline" onclick="epCancel(this)">Cancel</button>
@@ -1408,8 +1441,13 @@
     if (first) first.focus();
   };
   // ── Choose-or-type box (looks like a normal dropdown, also accepts typing) ──
-  document.querySelectorAll('.ep-combo-wrap').forEach(function (wrap) {
+  function initCombo(wrap) {
+    if (wrap._ready) return; wrap._ready = true;
     var inp = wrap.querySelector('input'), list = wrap.querySelector('.ep-combo-list'), items = list.querySelectorAll('li'), hi = -1;
+    function country() {
+      var card = wrap.closest('.ep-lcard'), c = card && card.querySelector('[data-col="country"]');
+      return c ? c.value : '';
+    }
     function visible() { return Array.prototype.filter.call(items, function (li) { return !li.hidden; }); }
     function mark(i) {
       var vis = visible(); hi = Math.max(-1, Math.min(i, vis.length - 1));
@@ -1417,8 +1455,13 @@
       if (hi >= 0) { vis[hi].classList.add('active'); vis[hi].scrollIntoView({ block: 'nearest' }); }
     }
     function open(filter) {
-      var q = filter ? inp.value.trim().toLowerCase() : '', any = false;
-      items.forEach(function (li) { li.hidden = q && li.dataset.v.toLowerCase().indexOf(q) < 0; if (!li.hidden) any = true; });
+      var q = filter ? inp.value.trim().toLowerCase() : '', any = false, g = country();
+      var byCountry = g === 'Bangladesh' || g === 'United States';
+      items.forEach(function (li) {
+        var grp = li.dataset.group || '';
+        li.hidden = (q && li.dataset.v.toLowerCase().indexOf(q) < 0) || (byCountry && grp && grp !== g);
+        if (!li.hidden) any = true;
+      });
       list.hidden = !any; inp.setAttribute('aria-expanded', any ? 'true' : 'false');
       var vis = visible(), cur = vis.findIndex(function (li) { return li.dataset.v.toLowerCase() === inp.value.trim().toLowerCase(); });
       mark(cur);
@@ -1438,7 +1481,9 @@
       var li = e.target.closest('li'); if (!li) return;
       e.preventDefault(); inp.value = li.dataset.v; close();
     });
-  });
+  }
+  window.epInitCombo = initCombo;
+  document.querySelectorAll('.ep-combo-wrap').forEach(initCombo);
 
   window.epCustomToggle = function (sel) {
     var inp = sel.parentNode.querySelector('[data-custom-for="' + sel.name + '"]');
@@ -1515,34 +1560,89 @@
     t._h = setTimeout(function () { t.style.opacity = '0'; }, 2200);
   }
 
+  // ── Education & Experience lists ──
+  var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function ym(v) { var m = /^(\d{4})-(\d{2})/.exec(v || ''); return m ? MON[+m[2] - 1] + ' ' + m[1] : ''; }
+  function span(from, to) {
+    var a = /^(\d{4})-(\d{2})/.exec(from || ''); if (!a) return '';
+    var b = /^(\d{4})-(\d{2})/.exec(to || ''), now = new Date();
+    var y2 = b ? +b[1] : now.getFullYear(), m2 = b ? +b[2] : now.getMonth() + 1;
+    var n = (y2 - +a[1]) * 12 + (m2 - +a[2]); if (n < 0) return '';
+    var y = Math.floor(n / 12), m = n % 12, out = [];
+    if (y) out.push(y + (y === 1 ? ' yr' : ' yrs'));
+    if (m || !y) out.push(m + (m === 1 ? ' mo' : ' mos'));
+    return out.join(' ');
+  }
+  function sub(t) { return t ? '<div class="ep-lsub">' + esc(t) + '</div>' : ''; }
+  function flag(c) { return c === 'Bangladesh' ? '<span class="ep-cc bd">BD</span>' : (c === 'United States' ? '<span class="ep-cc us">US</span>' : ''); }
+  var RENDER = {
+    education: {
+      head: ['Degree / Level', 'Institution', 'Country', 'Passing Year', 'Result'],
+      row: function (r) {
+        var res = r.result ? esc(r.result) + (/out of 5/.test(r.result_type) ? ' <span class="ep-lsub-in">/ 5.00</span>' : /out of 4\.00/.test(r.result_type) ? ' <span class="ep-lsub-in">/ 4.00</span>' : /out of 4\.0\)/.test(r.result_type) ? ' <span class="ep-lsub-in">/ 4.0</span>' : r.result_type === 'Percentage' && !/%/.test(r.result) ? '%' : '') : '—';
+        return '<td><div class="ep-lmain">' + esc(r.degree || '—') + '</div>' + sub(r.major) + '</td>' +
+               '<td>' + esc(r.institution || '—') + sub(r.board) + '</td>' +
+               '<td>' + (r.country ? flag(r.country) + esc(r.country) : '—') + '</td>' +
+               '<td>' + esc(r.year || '—') + '</td>' +
+               '<td><div class="ep-lmain">' + res + '</div>' + sub(r.result_type && !/out of/.test(r.result_type) && r.result_type !== 'Percentage' ? r.result_type : (r.result_type ? r.result_type.replace(/ \(.*\)/, '') : '')) + '</td>';
+      }
+    },
+    experience: {
+      head: ['Company', 'Position', 'Period', 'Responsibilities'],
+      row: function (r) {
+        var where = [r.location, r.country].filter(Boolean).join(', ');
+        var period = r.from_date ? ym(r.from_date) + ' – ' + (r.to_date ? ym(r.to_date) : '<span class="ep-present">Present</span>') : '—';
+        return '<td><div class="ep-lmain">' + esc(r.company || '—') + '</div>' + (where ? '<div class="ep-lsub">' + flag(r.country) + esc(where) + '</div>' : '') + '</td>' +
+               '<td>' + esc(r.position || '—') + sub(r.employment_type) + '</td>' +
+               '<td style="white-space:nowrap;">' + period + sub(span(r.from_date, r.to_date)) + '</td>' +
+               '<td class="ep-lresp">' + esc(r.responsibilities || '—') + '</td>';
+      }
+    }
+  };
+  function renderList(box, rows) {
+    var R = RENDER[box.dataset.kind]; if (!R) return;
+    var body = rows.length ? rows.map(function (r) { return '<tr>' + R.row(r) + '</tr>'; }).join('')
+      : '<tr><td class="empty" colspan="' + R.head.length + '">Nothing added yet.</td></tr>';
+    box.innerHTML = '<table class="ep-ltable"><thead><tr>' + R.head.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + body + '</tbody></table>';
+  }
+  document.querySelectorAll('.ep-lview').forEach(function (box) {
+    var rows = []; try { rows = JSON.parse(box.dataset.rows || '[]') || []; } catch (e) {}
+    renderList(box, rows);
+  });
+
   window.epAddRow = function (btn) {
     var form = btn.closest('form');
     var tpl = form.querySelector('template.ep-lrow-tpl');
-    form.querySelector('.ep-lrows').appendChild(tpl.content.cloneNode(true));
+    var holder = form.querySelector('.ep-lrows');
+    holder.appendChild(tpl.content.cloneNode(true));
+    var card = holder.lastElementChild;
+    card.querySelectorAll('.ep-combo-wrap').forEach(initCombo);
+    var first = card.querySelector('input, select'); if (first && form.closest('.ep-section').classList.contains('editing')) first.focus();
   };
   window.epSaveList = function (ev, section) {
     ev.preventDefault();
     var form = ev.target, items = [];
-    form.querySelectorAll('.ep-lrows tr').forEach(function (tr) {
+    form.querySelectorAll('.ep-lrows .ep-lcard').forEach(function (card) {
       var row = {};
-      tr.querySelectorAll('[data-col]').forEach(function (el) { row[el.dataset.col] = el.value; });
+      card.querySelectorAll('[data-col]').forEach(function (el) { row[el.dataset.col] = el.value.trim(); });
       items.push(row);
     });
     busy(form, true); setMsg(form, '');
     post(BASE + '/details/' + section, { items: items }).then(function (d) {
       busy(form, false);
       if (!(d && d.ok)) { setMsg(form, (d && d.error) || 'Could not save.'); return; }
-      var sec = sectionOf(form), cols = [];
-      sec.querySelectorAll('.ep-view thead th').forEach(function (th, i) { cols.push(i); });
-      var keys = Array.prototype.map.call(form.querySelectorAll('template.ep-lrow-tpl')[0].content.querySelectorAll('[data-col]'), function (el) { return el.dataset.col; });
-      var kept = items.filter(function (r) { return keys.some(function (k) { return (r[k] || '').trim(); }); });
-      var body = sec.querySelector('.ep-view tbody');
-      body.innerHTML = kept.length ? kept.map(function (r) {
-        return '<tr>' + keys.map(function (k) { var v = (r[k] || '').trim(); return '<td>' + (v ? esc(/_date$/.test(k) ? fmtDate(v) : v) : '—') + '</td>'; }).join('') + '</tr>';
-      }).join('') : '<tr><td class="empty" colspan="' + keys.length + '">Nothing added yet.</td></tr>';
-      form.querySelectorAll('.ep-lrows tr').forEach(function (tr) {
-        var empty = !Array.prototype.some.call(tr.querySelectorAll('[data-col]'), function (el) { return el.value.trim(); });
-        if (empty) tr.remove(); else tr.querySelectorAll('[data-col]').forEach(function (el) { el.defaultValue = el.value; });
+      var sec = sectionOf(form);
+      var selects = {};
+      form.querySelectorAll('template.ep-lrow-tpl')[0].content.querySelectorAll('select[data-col]').forEach(function (el) { selects[el.dataset.col] = 1; });
+      var kept = items.filter(function (r) { return Object.keys(r).some(function (k) { return !selects[k] && r[k]; }); });
+      renderList(sec.querySelector('.ep-lview'), kept);
+      form.querySelectorAll('.ep-lrows .ep-lcard').forEach(function (card) {
+        var empty = !Array.prototype.some.call(card.querySelectorAll('[data-col]'), function (el) { return el.tagName !== 'SELECT' && el.value.trim(); });
+        if (empty) card.remove();
+        else card.querySelectorAll('[data-col]').forEach(function (el) {
+          if (el.tagName === 'SELECT') el.querySelectorAll('option').forEach(function (o) { o.defaultSelected = o.selected; });
+          else el.defaultValue = el.value;
+        });
       });
       var eb = sec.querySelector('.ep-edit-btn'); if (eb) eb.innerHTML = '<i class="bi bi-pencil-square"></i> ' + (kept.length ? 'Edit' : 'Add');
       sec.classList.remove('editing');
@@ -1550,10 +1650,9 @@
     }).catch(function () { busy(form, false); setMsg(form, 'Network error. Please try again.'); });
     return false;
   };
-  // Open a list section straight into add mode with one empty row when it has none
-  document.querySelectorAll('.ep-ledit').forEach(function (t) {
-    var form = t.closest('form');
-    if (!form.querySelector('.ep-lrows tr')) epAddRow(form.querySelector('.btn-ep-outline'));
+  // A list with no entries opens its editor with one empty entry ready to fill in
+  document.querySelectorAll('.ep-section form .ep-lrows').forEach(function (holder) {
+    if (!holder.querySelector('.ep-lcard')) epAddRow(holder.closest('form').querySelector('.btn-ep-outline'));
   });
 
   // ── Photo ──
