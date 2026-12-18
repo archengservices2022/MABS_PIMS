@@ -21945,7 +21945,7 @@ EMP_DETAIL_SECTIONS = {
         ("reporting_manager", "Reporting Manager", "text", ""),
         ("work_location", "Work Location", "text", ""),
         ("work_shift", "Work Shift", "text", ""),
-        ("job_level", "Job Level", "select_custom", "Intern,Junior,Mid-Level,Senior,Lead,Manager,Director"),
+        ("job_level", "Job Level", "combo", "Intern,Junior,Mid-Level,Senior,Lead,Manager,Director"),
         ("work_mode", "Work Mode", "select", "On-site,Remote,Hybrid"),
     ],
     "family": [

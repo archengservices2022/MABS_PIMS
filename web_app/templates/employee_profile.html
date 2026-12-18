@@ -414,6 +414,10 @@
 .ep-badge .dot { width:7px; height:7px; border-radius:50%; background:#22c55e; box-shadow:0 0 0 2.5px rgba(34,197,94,.22); }
 .ep-badge.off { color:#b91c1c; }
 .ep-badge.off .dot { background:#ef4444; box-shadow:0 0 0 2.5px rgba(239,68,68,.22); }
+
+/* Choose-or-type field: looks like a dropdown, accepts any text */
+.ep-form .ep-combo { background-image:url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23475569' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e"); background-repeat:no-repeat; background-position:right .7rem center; background-size:12px 10px; padding-right:2rem; }
+.ep-form .ep-combo::-webkit-calendar-picker-indicator { opacity:0; cursor:pointer; }
 </style>
 
 {# ── helpers ─────────────────────────────────────────────────────────────── #}
@@ -472,15 +476,10 @@
       {% for o in opts.split(',') %}<option value="{{ o }}" {% if v == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
       {% if v and v not in opts.split(',') %}<option value="{{ v }}" selected>{{ v }}</option>{% endif %}
     </select>
-    {% elif ftype == 'select_custom' %}
-    {% set _is_custom = v and v not in opts.split(',') %}
-    <select class="form-select form-select-sm ep-custom-sel" name="{{ key }}" onchange="epCustomToggle(this)">
-      <option value="">— Select —</option>
-      {% for o in opts.split(',') %}<option value="{{ o }}" {% if v == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
-      <option value="__custom__" {% if _is_custom %}selected{% endif %}>Custom…</option>
-    </select>
-    <input class="form-control form-control-sm mt-2 ep-custom-input" data-custom-for="{{ key }}" maxlength="80"
-           placeholder="Type a custom {{ label|lower }}" value="{{ v if _is_custom else '' }}" {% if not _is_custom %}hidden{% endif %}>
+    {% elif ftype == 'combo' %}
+    <input class="form-control form-control-sm ep-combo" name="{{ key }}" list="epList_{{ key }}" value="{{ v }}" maxlength="80"
+           placeholder="Choose or type a {{ label|lower }}" autocomplete="off">
+    <datalist id="epList_{{ key }}">{% for o in opts.split(',') %}<option value="{{ o }}">{% endfor %}</datalist>
     {% elif ftype == 'textarea' %}
     <textarea class="form-control form-control-sm" name="{{ key }}" rows="2">{{ v }}</textarea>
     {% else %}
