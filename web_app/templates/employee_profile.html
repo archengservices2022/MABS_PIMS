@@ -303,6 +303,11 @@
 .ep-mini-3 .ep-sec-head { gap:8px; }
 .ep-mini-3 .ep-view-btn { width:28px; height:28px; padding:0; border-radius:50%; justify-content:center; flex-shrink:0; }
 .ep-mini-3 .ep-view-btn .t { display:none; }
+
+.ep-wide { margin-top:14px; }
+.ep-wide .ep-mini-grid { margin-bottom:14px; }
+.ep-wide .ep-mini-3 .ep-row .lbl { flex-basis:150px; font-size:13px; }
+.ep-wide .ep-mini-3 .ep-row .val { font-size:13.5px; }
 </style>
 
 {# ── helpers ─────────────────────────────────────────────────────────────── #}
@@ -596,62 +601,6 @@
         </div>
       </div>
 
-      <div class="ep-mini-grid ep-mini-3">
-        <div class="ep-section ep-mini">
-          <div class="ep-sec-head">
-            <span class="ep-sec-icon"><i class="bi bi-briefcase-fill"></i></span>
-            <span class="ep-sec-title">Employment Information</span>
-            <button type="button" class="ep-edit-btn ep-view-btn no-print" onclick="epOpenTab('employment')" title="View details"><span class="t">View</span> <i class="bi bi-arrow-right"></i></button>
-          </div>
-          <div class="ep-sec-body">
-            <div class="ep-grid one">
-            <div class="ep-row">{{ ic('title') }}<span class="lbl">Designation</span><span class="sep">:</span><span class="val" data-bind="title">{{ title or '—' }}</span></div>
-            <div class="ep-row">{{ ic('department') }}<span class="lbl">Department</span><span class="sep">:</span><span class="val" data-bind="department">{{ dept or '—' }}</span></div>
-            <div class="ep-row">{{ ic('reporting_manager') }}<span class="lbl">Reporting Manager</span><span class="sep">:</span><span class="val" data-bind="reporting_manager">{{ _empd.get('reporting_manager') or '—' }}</span></div>
-            <div class="ep-row">{{ ic('hire_date') }}<span class="lbl">Joining Date</span><span class="sep">:</span><span class="val">{{ (joined_date | format_date) if joined_date else '—' }}</span></div>
-            <div class="ep-row">{{ ic('employment_type') }}<span class="lbl">Employment Type</span><span class="sep">:</span><span class="val" data-bind="employment_type">{{ _empd.get('employment_type') or '—' }}</span></div>
-            <div class="ep-row">{{ ic('status') }}<span class="lbl">Status</span><span class="sep">:</span><span class="val"><span class="ep-pill {{ 'red' if _status == 'Terminated' else '' }}">{{ _status }}</span></span></div>
-            </div>
-          </div>
-        </div>
-        <div class="ep-section ep-mini">
-          <div class="ep-sec-head">
-            <span class="ep-sec-icon"><i class="bi bi-people-fill"></i></span>
-            <span class="ep-sec-title">Family &amp; Emergency</span>
-            <button type="button" class="ep-edit-btn ep-view-btn no-print" onclick="epOpenTab('family')" title="View details"><span class="t">View</span> <i class="bi bi-arrow-right"></i></button>
-          </div>
-          <div class="ep-sec-body">
-            <div class="ep-grid one">
-            <div class="ep-row">{{ ic('father_name') }}<span class="lbl">Father's Name</span><span class="sep">:</span><span class="val" data-bind="father_name">{{ _fam.get('father_name') or '—' }}</span></div>
-            <div class="ep-row">{{ ic('mother_name') }}<span class="lbl">Mother's Name</span><span class="sep">:</span><span class="val" data-bind="mother_name">{{ _fam.get('mother_name') or '—' }}</span></div>
-            <div class="ep-row">{{ ic('spouse_name') }}<span class="lbl">Spouse Name</span><span class="sep">:</span><span class="val" data-bind="spouse_name">{{ _fam.get('spouse_name') or '—' }}</span></div>
-            <div class="ep-row">{{ ic('children') }}<span class="lbl">Children</span><span class="sep">:</span><span class="val" data-bind="children">{{ _fam.get('children') or '—' }}</span></div>
-            <div class="ep-row">{{ ic('emergency_name') }}<span class="lbl">Emergency Contact</span><span class="sep">:</span><span class="val">{{ _fam.get('emergency_name') or '—' }}{% if _fam.get('emergency_relation') %} ({{ _fam.get('emergency_relation') }}){% endif %}</span></div>
-            <div class="ep-row">{{ ic('emergency_phone') }}<span class="lbl">Phone</span><span class="sep">:</span><span class="val" data-bind="emergency_phone">{{ _fam.get('emergency_phone') or '—' }}</span></div>
-            </div>
-          </div>
-        </div>
-        <div class="ep-section ep-mini">
-          <div class="ep-sec-head">
-            <span class="ep-sec-icon"><i class="bi bi-mortarboard-fill"></i></span>
-            <span class="ep-sec-title">Education &amp; Experience</span>
-            <button type="button" class="ep-edit-btn ep-view-btn no-print" onclick="epOpenTab('education')" title="View details"><span class="t">View</span> <i class="bi bi-arrow-right"></i></button>
-          </div>
-          <div class="ep-sec-body">
-            <div class="ep-grid one">
-            <div class="ep-row">{{ ic('qualification') }}<span class="lbl">Highest Qualification</span><span class="sep">:</span><span class="val">{{ _top_edu.get('degree') or '—' }}</span></div>
-            <div class="ep-row">{{ ic('institution') }}<span class="lbl">Institution</span><span class="sep">:</span><span class="val">{{ _top_edu.get('institution') or '—' }}</span></div>
-            <div class="ep-row">{{ ic('experience') }}<span class="lbl">Total Experience</span><span class="sep">:</span><span class="val">{{ total_experience or '—' }}</span></div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="ep-actionbar">
-        <a href="{{ url_for('employee_profile_pdf', uid=uid) }}" target="_blank" class="btn-ep btn-ep-blue"><i class="bi bi-download"></i> Download Profile</a>
-        <button type="button" class="btn-ep" onclick="window.print()"><i class="bi bi-printer-fill"></i> Print Profile</button>
-        <button type="button" class="btn-ep btn-ep-purple" onclick="epOpenTab('documents')"><i class="bi bi-folder2-open"></i> View Documents</button>
-      </div>
     </div>
 
     <!-- Employment -->
@@ -1198,6 +1147,66 @@
     </div>{# /overview pane #}
   </div>{# /right column #}
 </div>{# /ep-layout #}
+
+<!-- Personal tab: summary cards across the full page width -->
+<div class="ep-pane ep-wide" data-pane="personal">
+  <div class="ep-mini-grid ep-mini-3">
+    <div class="ep-section ep-mini">
+      <div class="ep-sec-head">
+        <span class="ep-sec-icon"><i class="bi bi-briefcase-fill"></i></span>
+        <span class="ep-sec-title">Employment Information</span>
+        <button type="button" class="ep-edit-btn ep-view-btn no-print" onclick="epOpenTab('employment')" title="View details"><span class="t">View</span> <i class="bi bi-arrow-right"></i></button>
+      </div>
+      <div class="ep-sec-body">
+        <div class="ep-grid one">
+        <div class="ep-row">{{ ic('title') }}<span class="lbl">Designation</span><span class="sep">:</span><span class="val" data-bind="title">{{ title or '—' }}</span></div>
+        <div class="ep-row">{{ ic('department') }}<span class="lbl">Department</span><span class="sep">:</span><span class="val" data-bind="department">{{ dept or '—' }}</span></div>
+        <div class="ep-row">{{ ic('reporting_manager') }}<span class="lbl">Reporting Manager</span><span class="sep">:</span><span class="val" data-bind="reporting_manager">{{ _empd.get('reporting_manager') or '—' }}</span></div>
+        <div class="ep-row">{{ ic('hire_date') }}<span class="lbl">Joining Date</span><span class="sep">:</span><span class="val">{{ (joined_date | format_date) if joined_date else '—' }}</span></div>
+        <div class="ep-row">{{ ic('employment_type') }}<span class="lbl">Employment Type</span><span class="sep">:</span><span class="val" data-bind="employment_type">{{ _empd.get('employment_type') or '—' }}</span></div>
+        <div class="ep-row">{{ ic('status') }}<span class="lbl">Status</span><span class="sep">:</span><span class="val"><span class="ep-pill {{ 'red' if _status == 'Terminated' else '' }}">{{ _status }}</span></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="ep-section ep-mini">
+      <div class="ep-sec-head">
+        <span class="ep-sec-icon"><i class="bi bi-people-fill"></i></span>
+        <span class="ep-sec-title">Family &amp; Emergency</span>
+        <button type="button" class="ep-edit-btn ep-view-btn no-print" onclick="epOpenTab('family')" title="View details"><span class="t">View</span> <i class="bi bi-arrow-right"></i></button>
+      </div>
+      <div class="ep-sec-body">
+        <div class="ep-grid one">
+        <div class="ep-row">{{ ic('father_name') }}<span class="lbl">Father's Name</span><span class="sep">:</span><span class="val" data-bind="father_name">{{ _fam.get('father_name') or '—' }}</span></div>
+        <div class="ep-row">{{ ic('mother_name') }}<span class="lbl">Mother's Name</span><span class="sep">:</span><span class="val" data-bind="mother_name">{{ _fam.get('mother_name') or '—' }}</span></div>
+        <div class="ep-row">{{ ic('spouse_name') }}<span class="lbl">Spouse Name</span><span class="sep">:</span><span class="val" data-bind="spouse_name">{{ _fam.get('spouse_name') or '—' }}</span></div>
+        <div class="ep-row">{{ ic('children') }}<span class="lbl">Children</span><span class="sep">:</span><span class="val" data-bind="children">{{ _fam.get('children') or '—' }}</span></div>
+        <div class="ep-row">{{ ic('emergency_name') }}<span class="lbl">Emergency Contact</span><span class="sep">:</span><span class="val">{{ _fam.get('emergency_name') or '—' }}{% if _fam.get('emergency_relation') %} ({{ _fam.get('emergency_relation') }}){% endif %}</span></div>
+        <div class="ep-row">{{ ic('emergency_phone') }}<span class="lbl">Phone</span><span class="sep">:</span><span class="val" data-bind="emergency_phone">{{ _fam.get('emergency_phone') or '—' }}</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="ep-section ep-mini">
+      <div class="ep-sec-head">
+        <span class="ep-sec-icon"><i class="bi bi-mortarboard-fill"></i></span>
+        <span class="ep-sec-title">Education &amp; Experience</span>
+        <button type="button" class="ep-edit-btn ep-view-btn no-print" onclick="epOpenTab('education')" title="View details"><span class="t">View</span> <i class="bi bi-arrow-right"></i></button>
+      </div>
+      <div class="ep-sec-body">
+        <div class="ep-grid one">
+        <div class="ep-row">{{ ic('qualification') }}<span class="lbl">Highest Qualification</span><span class="sep">:</span><span class="val">{{ _top_edu.get('degree') or '—' }}</span></div>
+        <div class="ep-row">{{ ic('institution') }}<span class="lbl">Institution</span><span class="sep">:</span><span class="val">{{ _top_edu.get('institution') or '—' }}</span></div>
+        <div class="ep-row">{{ ic('experience') }}<span class="lbl">Total Experience</span><span class="sep">:</span><span class="val">{{ total_experience or '—' }}</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ep-actionbar">
+    <a href="{{ url_for('employee_profile_pdf', uid=uid) }}" target="_blank" class="btn-ep btn-ep-blue"><i class="bi bi-download"></i> Download Profile</a>
+    <button type="button" class="btn-ep" onclick="window.print()"><i class="bi bi-printer-fill"></i> Print Profile</button>
+    <button type="button" class="btn-ep btn-ep-purple" onclick="epOpenTab('documents')"><i class="bi bi-folder2-open"></i> View Documents</button>
+  </div>
+</div>
 
 <script>
 (function () {
