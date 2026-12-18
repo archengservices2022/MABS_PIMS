@@ -321,7 +321,7 @@
   .ep-layout .ep-pane[data-pane="personal"] > .ep-section:not(.editing) .ep-view { flex:1 1 auto; display:flex; }
   .ep-layout .ep-pane[data-pane="personal"] .ep-view > .ep-grid { flex:1 1 auto; align-content:space-evenly; }
   .ep-layout > div:first-child { display:flex; flex-direction:column; }
-  .ep-layout > div:first-child > .ep-quick { flex:1 1 auto; }
+  .ep-layout:has(.ep-pane.active[data-pane="personal"]) > div:first-child > .ep-quick { flex:1 1 auto; }
 }
 
 /* Signature block */
@@ -894,8 +894,8 @@
       </div>
       <div class="ep-section">
         <div class="ep-sec-head">
-          <span class="ep-sec-icon"><i class="bi bi-folder-fill"></i></span>
-          <span class="ep-sec-title">Documents <span class="ep-sec-note">· {{ _ndocs }} file{{ '' if _ndocs == 1 else 's' }}</span></span>
+          <span class="ep-sec-icon"><i class="bi bi-cloud-arrow-up-fill"></i></span>
+          <span class="ep-sec-title">Upload Document</span>
         </div>
         <div class="ep-sec-body">
           {% if can_edit.get('documents') %}
@@ -918,67 +918,7 @@
           </form>
           {% endif %}
 
-          {% if documents or _pics %}
-          {% set _cats = (_pics | map(attribute='cat') | list) + (documents | map(attribute='category') | unique | list) %}
-          {% if _cats|length > 1 %}
-          <div class="ep-doc-filter no-print">
-            <button type="button" class="active" data-cat="">All</button>
-            {% for c in _cats %}<button type="button" data-cat="{{ c }}">{{ c }}</button>{% endfor %}
-          </div>
-          {% endif %}
-          <div class="table-responsive">
-          <table class="ep-docs">
-            <thead><tr><th>Document</th><th>Category</th><th>Uploaded</th><th class="text-end no-print">Actions</th></tr></thead>
-            <tbody>
-            {% for p in _pics %}
-            <tr data-cat="{{ p.cat }}">
-              <td>
-                <div class="d-flex align-items-center gap-2">
-                  <a class="ep-doc-thumb {{ 'sig' if p.cat == 'Digital Signature' else '' }}" href="{{ p.url }}" target="_blank" title="Open"><img src="{{ p.url }}" alt="{{ p.title }}"></a>
-                  <div>
-                    <div class="ep-doc-title">{{ p.title }}</div>
-                    <div class="ep-doc-meta">{{ p.file }} · from the profile</div>
-                  </div>
-                </div>
-              </td>
-              <td><span class="ep-cat">{{ p.cat }}</span></td>
-              <td><div style="font-size:12.5px;">{{ (p.ts[:4] ~ '-' ~ p.ts[4:6] ~ '-' ~ p.ts[6:8]) | format_date if (p.ts|length) >= 8 and p.ts[:8].isdigit() else '—' }}</div><div class="ep-doc-meta">Profile</div></td>
-              <td class="text-end ep-doc-actions no-print" style="white-space:nowrap;">
-                <a href="{{ p.url }}" target="_blank" title="Open"><i class="bi bi-eye"></i></a>
-                <a href="{{ p.url }}&download=1" title="Download"><i class="bi bi-download"></i></a>
-              </td>
-            </tr>
-            {% endfor %}
-            {% for d in documents %}
-            {% set _m = (d.get('mime') or '')|lower %}{% set _fn = (d.get('filename') or '')|lower %}
-            {% set _kind = 'pdf' if 'pdf' in _m else ('img' if _m.startswith('image/') else ('doc' if (_fn.endswith('.doc') or _fn.endswith('.docx')) else ('xls' if (_fn.endswith('.xls') or _fn.endswith('.xlsx') or _fn.endswith('.csv')) else 'other'))) %}
-            <tr data-cat="{{ d.get('category') }}">
-              <td>
-                <div class="d-flex align-items-center gap-2">
-                  <span class="ep-doc-icon {{ _kind }}"><i class="bi {{ {'pdf':'bi-file-earmark-pdf-fill','img':'bi-file-earmark-image-fill','doc':'bi-file-earmark-word-fill','xls':'bi-file-earmark-excel-fill'}.get(_kind, 'bi-file-earmark-fill') }}"></i></span>
-                  <div>
-                    <div class="ep-doc-title">{{ d.get('title') or d.get('filename') }}</div>
-                    <div class="ep-doc-meta">{{ d.get('filename') }} · {{ (d.get('size') or 0) | filesizeformat }}{% if d.get('notes') %} · {{ d.get('notes') }}{% endif %}</div>
-                  </div>
-                </div>
-              </td>
-              <td><span class="ep-cat">{{ d.get('category') or 'Other' }}</span></td>
-              <td><div style="font-size:12.5px;"><span class="js-local-date" data-ts="{{ d.get('uploaded_at') }}">{{ (d.get('uploaded_at') or '')[:10] | format_date }}</span></div><div class="ep-doc-meta">{{ d.get('uploaded_by') or '' }}</div></td>
-              <td class="text-end ep-doc-actions no-print" style="white-space:nowrap;">
-                <a href="{{ url_for('employee_document_file', uid=uid, doc_id=d.id) }}" target="_blank" title="Open"><i class="bi bi-eye"></i></a>
-                <a href="{{ url_for('employee_document_file', uid=uid, doc_id=d.id) }}?download=1" title="Download"><i class="bi bi-download"></i></a>
-                {% if is_admin or d.get('uploaded_by_uid') == viewer_uid %}
-                <button type="button" title="Delete" onclick="epDeleteDoc('{{ d.id }}', this)"><i class="bi bi-trash"></i></button>
-                {% endif %}
-              </td>
-            </tr>
-            {% endfor %}
-            </tbody>
-          </table>
-          </div>
-          {% else %}
-          <div class="text-center text-muted py-4"><i class="bi bi-folder2-open" style="font-size:34px;opacity:.35;display:block;margin-bottom:6px;"></i>No documents uploaded yet.</div>
-          {% endif %}
+          {% if not can_edit.get('documents') %}<div class="text-muted" style="font-size:13px;">The uploaded files are listed below.</div>{% endif %}
         </div>
       </div>
     </div>
@@ -1405,6 +1345,79 @@
     </div>{# /overview pane #}
   </div>{# /right column #}
 </div>{# /ep-layout #}
+
+<!-- Documents tab: uploaded files across the full page width -->
+<div class="ep-pane ep-wide" data-pane="documents">
+  <div class="ep-section ep-docs-wide">
+    <div class="ep-sec-head">
+      <span class="ep-sec-icon"><i class="bi bi-folder-fill"></i></span>
+      <span class="ep-sec-title">Documents <span class="ep-sec-note">· {{ _ndocs }} file{{ '' if _ndocs == 1 else 's' }}</span></span>
+    </div>
+    <div class="ep-sec-body">
+      {% if documents or _pics %}
+      {% set _cats = (_pics | map(attribute='cat') | list) + (documents | map(attribute='category') | unique | list) %}
+      {% if _cats|length > 1 %}
+      <div class="ep-doc-filter no-print">
+        <button type="button" class="active" data-cat="">All</button>
+        {% for c in _cats %}<button type="button" data-cat="{{ c }}">{{ c }}</button>{% endfor %}
+      </div>
+      {% endif %}
+      <div class="table-responsive">
+      <table class="ep-docs">
+        <thead><tr><th>Document</th><th>Category</th><th>Uploaded</th><th class="text-end no-print">Actions</th></tr></thead>
+        <tbody>
+        {% for p in _pics %}
+        <tr data-cat="{{ p.cat }}">
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <a class="ep-doc-thumb {{ 'sig' if p.cat == 'Digital Signature' else '' }}" href="{{ p.url }}" target="_blank" title="Open"><img src="{{ p.url }}" alt="{{ p.title }}"></a>
+              <div>
+                <div class="ep-doc-title">{{ p.title }}</div>
+                <div class="ep-doc-meta">{{ p.file }} · from the profile</div>
+              </div>
+            </div>
+          </td>
+          <td><span class="ep-cat">{{ p.cat }}</span></td>
+          <td><div style="font-size:12.5px;">{{ (p.ts[:4] ~ '-' ~ p.ts[4:6] ~ '-' ~ p.ts[6:8]) | format_date if (p.ts|length) >= 8 and p.ts[:8].isdigit() else '—' }}</div><div class="ep-doc-meta">Profile</div></td>
+          <td class="text-end ep-doc-actions no-print" style="white-space:nowrap;">
+            <a href="{{ p.url }}" target="_blank" title="Open"><i class="bi bi-eye"></i></a>
+            <a href="{{ p.url }}&download=1" title="Download"><i class="bi bi-download"></i></a>
+          </td>
+        </tr>
+        {% endfor %}
+        {% for d in documents %}
+        {% set _m = (d.get('mime') or '')|lower %}{% set _fn = (d.get('filename') or '')|lower %}
+        {% set _kind = 'pdf' if 'pdf' in _m else ('img' if _m.startswith('image/') else ('doc' if (_fn.endswith('.doc') or _fn.endswith('.docx')) else ('xls' if (_fn.endswith('.xls') or _fn.endswith('.xlsx') or _fn.endswith('.csv')) else 'other'))) %}
+        <tr data-cat="{{ d.get('category') }}">
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <span class="ep-doc-icon {{ _kind }}"><i class="bi {{ {'pdf':'bi-file-earmark-pdf-fill','img':'bi-file-earmark-image-fill','doc':'bi-file-earmark-word-fill','xls':'bi-file-earmark-excel-fill'}.get(_kind, 'bi-file-earmark-fill') }}"></i></span>
+              <div>
+                <div class="ep-doc-title">{{ d.get('title') or d.get('filename') }}</div>
+                <div class="ep-doc-meta">{{ d.get('filename') }} · {{ (d.get('size') or 0) | filesizeformat }}{% if d.get('notes') %} · {{ d.get('notes') }}{% endif %}</div>
+              </div>
+            </div>
+          </td>
+          <td><span class="ep-cat">{{ d.get('category') or 'Other' }}</span></td>
+          <td><div style="font-size:12.5px;"><span class="js-local-date" data-ts="{{ d.get('uploaded_at') }}">{{ (d.get('uploaded_at') or '')[:10] | format_date }}</span></div><div class="ep-doc-meta">{{ d.get('uploaded_by') or '' }}</div></td>
+          <td class="text-end ep-doc-actions no-print" style="white-space:nowrap;">
+            <a href="{{ url_for('employee_document_file', uid=uid, doc_id=d.id) }}" target="_blank" title="Open"><i class="bi bi-eye"></i></a>
+            <a href="{{ url_for('employee_document_file', uid=uid, doc_id=d.id) }}?download=1" title="Download"><i class="bi bi-download"></i></a>
+            {% if is_admin or d.get('uploaded_by_uid') == viewer_uid %}
+            <button type="button" title="Delete" onclick="epDeleteDoc('{{ d.id }}', this)"><i class="bi bi-trash"></i></button>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% else %}
+      <div class="text-center text-muted py-4"><i class="bi bi-folder2-open" style="font-size:34px;opacity:.35;display:block;margin-bottom:6px;"></i>No documents uploaded yet.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
 
 <!-- Personal tab: summary cards across the full page width -->
 <div class="ep-pane ep-wide" data-pane="personal">
