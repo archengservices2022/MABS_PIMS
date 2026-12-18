@@ -516,6 +516,45 @@
 .ep-pane[data-pane="overview"] .row > [class*="col-"] { display:flex; flex-direction:column; }
 .ep-pane[data-pane="overview"] .row > [class*="col-"] > .prof-table-card { flex:1 1 auto; margin-bottom:0; }
 .ep-pane[data-pane="overview"] .d-flex > .prof-table-card { margin-bottom:0; }
+
+/* Work & Pay Overview — tiles and cost / hours / commission cards */
+.ep-ov-card { background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:6px 6px 12px; margin-bottom:16px; box-shadow:0 1px 3px rgba(15,23,42,.04); }
+.ep-ov-head { display:flex; align-items:center; gap:12px; background:linear-gradient(90deg,#e6f4ea,#f1f9f3); border-radius:12px; padding:9px 12px; font-size:17px; font-weight:700; color:#0f172a; }
+.ep-ov-hicon { width:30px; height:30px; border-radius:8px; background:#15803d; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:15px; }
+.ep-ov-tiles { display:grid; grid-template-columns:repeat(8, minmax(0,1fr)); gap:10px; padding:10px 8px 0; }
+@media (max-width:1300px){ .ep-ov-tiles { grid-template-columns:repeat(4, minmax(0,1fr)); } }
+@media (max-width:600px){ .ep-ov-tiles { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+.ep-ov-tile { display:flex; flex-direction:column; align-items:center; text-align:center; gap:2px; padding:10px 6px 12px; border:1px solid #edf1f5; border-radius:12px; background:#fff; box-shadow:0 2px 6px rgba(15,23,42,.05); text-decoration:none; color:#0f172a; transition:box-shadow .15s, transform .15s; }
+.ep-ov-tile:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); transform:translateY(-1px); color:#0f172a; }
+.ep-ov-tile i { font-size:19px; color:#15803d; line-height:1; margin-bottom:6px; }
+.ep-ov-tile .v { font-size:20px; font-weight:800; line-height:1.15; color:#0f172a; white-space:nowrap; }
+.ep-ov-tile .v.green { color:#15803d; }
+.ep-ov-tile .v.amber { color:#d97706; }
+.ep-ov-tile .l { font-size:12.5px; color:#334155; margin-top:3px; }
+
+.ep-ov-fin { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:16px; margin-bottom:16px; }
+@media (max-width:1000px){ .ep-ov-fin { grid-template-columns:1fr; } }
+.ep-ov-fcard { position:relative; overflow:hidden; display:block; border-radius:16px; padding:18px 20px 16px; border:1px solid; text-decoration:none; color:#0f172a; box-shadow:0 1px 3px rgba(15,23,42,.04); }
+a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
+.ep-ov-fcard.green { background:linear-gradient(120deg,#f0fbf3 0%,#e3f6e8 100%); border-color:#d3eedb; }
+.ep-ov-fcard.blue { background:linear-gradient(120deg,#f2f7ff 0%,#e4eefd 100%); border-color:#d6e4fb; }
+.ep-ov-fcard.purple { background:linear-gradient(120deg,#f8f5ff 0%,#efe8fd 100%); border-color:#e5dbfb; }
+.ep-ov-fcard .t { position:relative; display:flex; align-items:center; gap:14px; font-size:14.5px; font-weight:700; color:#0f172a; }
+.ep-ov-fcard .t i { font-size:22px; width:24px; text-align:center; }
+.ep-ov-fcard.green .t i { color:#15803d; }
+.ep-ov-fcard.blue .t i { color:#2563eb; }
+.ep-ov-fcard.purple .t i { color:#7c3aed; }
+.ep-ov-fcard .big { position:relative; font-size:30px; font-weight:800; line-height:1.2; margin:8px 0 10px 38px; letter-spacing:-.3px; }
+.ep-ov-fcard.green .big, .ep-ov-fcard.purple .big { color:#15803d; }
+.ep-ov-fcard.blue .big { color:#0f172a; }
+.ep-ov-fcard .big .u { font-size:17px; font-weight:600; color:#1e40af; }
+.ep-ov-fcard .d { position:relative; font-size:12.5px; color:#334155; margin-left:38px; }
+.ep-ov-fcard.blue .d { color:#1d4ed8; }
+.ep-ov-fcard .d .sep { color:#94a3b8; margin:0 6px; }
+.ep-ov-wave { position:absolute; right:0; bottom:22px; width:46%; height:60px; opacity:.55; pointer-events:none; }
+.ep-ov-fcard.green .ep-ov-wave path { fill:#c9ecd3; } .ep-ov-fcard.green .ep-ov-wave .w2 { fill:#b6e4c3; }
+.ep-ov-fcard.blue .ep-ov-wave path { fill:#cfe0fb; } .ep-ov-fcard.blue .ep-ov-wave .w2 { fill:#bcd3f8; }
+.ep-ov-fcard.purple .ep-ov-wave path { fill:#e2d5fb; } .ep-ov-fcard.purple .ep-ov-wave .w2 { fill:#d3c0f8; }
 </style>
 
 {# ── helpers ─────────────────────────────────────────────────────────────── #}
@@ -960,71 +999,49 @@
     <!-- Work & Pay Overview (the original 360° profile view) -->
     <div class="ep-pane" data-pane="overview">
 
-<!-- KPI strip — each card links to its detail page -->
-<div class="kpi-strip">
-  <a class="kpi-card" href="{{ url_for('employees') }}">
-    <div class="kpi-label">Tenure</div>
-    <div class="kpi-value">{{ tenure_label or '—' }}</div>
-    {% if joined_date %}<div class="kpi-sub">{{ 'Joined' if terminated_at else 'Since' }} {{ joined_date | format_date }}{% if terminated_at %} · Ended {{ terminated_at | format_date }}{% endif %}</div>{% endif %}
-  </a>
-  <a class="kpi-card" href="{{ url_for('payroll') }}?employee={{ name | urlencode }}">
-    <div class="kpi-label">Total Salary</div>
-    <div class="kpi-value text-green">{{ currency_symbol }}{{ '{:,.0f}'.format(total_salary_paid) }}</div>
-    <div class="kpi-sub">All time paid</div>
-  </a>
-  <a class="kpi-card" href="{{ url_for('payroll') }}?employee={{ name | urlencode }}">
-    <div class="kpi-label">Total Benefits</div>
-    <div class="kpi-value">{{ currency_symbol }}{{ '{:,.0f}'.format(total_benefits) }}</div>
-    <div class="kpi-sub">Medical &amp; allowances</div>
-  </a>
-  <a class="kpi-card" href="{{ url_for('payroll') }}?employee={{ name | urlencode }}#advances">
-    <div class="kpi-label">Total Advance</div>
-    <div class="kpi-value">{{ currency_symbol }}{{ '{:,.0f}'.format(total_advance) }}</div>
-    <div class="kpi-sub">Advances given</div>
-  </a>
-  <a class="kpi-card" href="{{ url_for('payroll') }}?employee={{ name | urlencode }}#advances">
-    <div class="kpi-label">Outstanding</div>
-    <div class="kpi-value {% if advance_balance > 0 %}text-amber{% endif %}">
-      {{ currency_symbol }}{{ '{:,.0f}'.format(advance_balance) }}
-    </div>
-    <div class="kpi-sub">Advance balance</div>
-  </a>
-  <a class="kpi-card" href="{{ url_for('projects') }}">
-    <div class="kpi-label">Projects</div>
-    <div class="kpi-value">{{ projects_worked }}</div>
-    <div class="kpi-sub">Worked on</div>
-  </a>
-  <a class="kpi-card" href="{{ url_for('timesheets') }}">
-    <div class="kpi-label">Total Hours</div>
-    <div class="kpi-value">{{ '{:,.0f}'.format(total_hours) }}</div>
-    <div class="kpi-sub">All time logged</div>
-  </a>
-  <a class="kpi-card" href="{{ url_for('employees') }}#tab-time-off">
-    <div class="kpi-label">Leave Taken</div>
-    <div class="kpi-value">{{ leave_taken_days }}</div>
-    <div class="kpi-sub">Days this year</div>
-  </a>
+<!-- Employee Overview tiles — each links to its detail page -->
+<div class="ep-ov-card">
+  <div class="ep-ov-head"><span class="ep-ov-hicon"><i class="bi bi-bar-chart-fill"></i></span>Employee Overview</div>
+  <div class="ep-ov-tiles">
+    <a class="ep-ov-tile" href="{{ url_for('employees') }}" title="{% if joined_date %}{{ 'Joined' if terminated_at else 'Since' }} {{ joined_date | format_date }}{% endif %}">
+      <i class="bi bi-calendar2-week"></i><div class="v">{{ tenure_label or '—' }}</div><div class="l">Tenure</div></a>
+    <a class="ep-ov-tile" href="{{ url_for('payroll') }}?employee={{ name | urlencode }}" title="All time paid">
+      <i class="bi bi-wallet2"></i><div class="v green">{{ currency_symbol }}{{ '{:,.0f}'.format(total_salary_paid) }}</div><div class="l">Total Salary</div></a>
+    <a class="ep-ov-tile" href="{{ url_for('payroll') }}?employee={{ name | urlencode }}" title="Medical &amp; allowances">
+      <i class="bi bi-coin"></i><div class="v">{{ currency_symbol }}{{ '{:,.0f}'.format(total_benefits) }}</div><div class="l">Total Benefits</div></a>
+    <a class="ep-ov-tile" href="{{ url_for('payroll') }}?employee={{ name | urlencode }}#advances" title="Advances given">
+      <i class="bi bi-gift"></i><div class="v">{{ currency_symbol }}{{ '{:,.0f}'.format(total_advance) }}</div><div class="l">Total Advance</div></a>
+    <a class="ep-ov-tile" href="{{ url_for('payroll') }}?employee={{ name | urlencode }}#advances" title="Advance balance">
+      <i class="bi bi-hourglass-split"></i><div class="v {% if advance_balance > 0 %}amber{% endif %}">{{ currency_symbol }}{{ '{:,.0f}'.format(advance_balance) }}</div><div class="l">Outstanding</div></a>
+    <a class="ep-ov-tile" href="{{ url_for('projects') }}" title="Worked on">
+      <i class="bi bi-layers"></i><div class="v">{{ projects_worked }}</div><div class="l">Projects</div></a>
+    <a class="ep-ov-tile" href="{{ url_for('timesheets') }}" title="All time logged">
+      <i class="bi bi-clock"></i><div class="v">{{ '{:,.0f}'.format(total_hours) }}</div><div class="l">Total Hours</div></a>
+    <a class="ep-ov-tile" href="{{ url_for('employees') }}#tab-time-off" title="Days this year">
+      <i class="bi bi-calendar2-check"></i><div class="v">{{ leave_taken_days }}</div><div class="l">Leave Taken</div></a>
+  </div>
 </div>
 
 <!-- Financial Overview -->
-<div class="fin-strip">
-  <div class="fin-card">
-    <div class="fin-title"><i class="bi bi-building me-1"></i>Total Cost to Company</div>
-    <div class="fin-big text-green">{{ currency_symbol }}{{ '{:,.2f}'.format(total_cost_to_company) }}</div>
-    <div class="fin-detail">Salary + Bonus + Benefits + Allowances</div>
+{% set _wave %}<svg class="ep-ov-wave" viewBox="0 0 200 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70 C50 70 70 30 120 28 C160 26 180 10 200 4 L200 80 L0 80 Z"/><path class="w2" d="M30 80 C80 74 110 46 150 42 C175 40 190 30 200 24 L200 80 Z"/></svg>{% endset %}
+<div class="ep-ov-fin">
+  <div class="ep-ov-fcard green">
+    {{ _wave }}
+    <div class="t"><i class="bi bi-database"></i>Total Cost to Company</div>
+    <div class="big">{{ currency_symbol }}{{ '{:,.2f}'.format(total_cost_to_company) }}</div>
+    <div class="d">Salary + Bonus + Benefits + Allowances</div>
   </div>
-  <div class="fin-card">
-    <div class="fin-title"><i class="bi bi-person-workspace me-1"></i>Hours Contribution</div>
-    <div class="fin-big">{{ '{:,.1f}'.format(total_hours) }} <span style="font-size:14px;font-weight:400;color:#64748b;">hrs</span></div>
-    <div class="fin-detail">{{ '{:,.1f}'.format(billable_hours) }} project hrs &nbsp;·&nbsp; {{ '{:,.1f}'.format(nonbillable_hrs) }} admin hrs</div>
+  <div class="ep-ov-fcard blue">
+    {{ _wave }}
+    <div class="t"><i class="bi bi-clock"></i>Hours Contribution</div>
+    <div class="big">{{ '{:,.1f}'.format(total_hours) }} <span class="u">hrs</span></div>
+    <div class="d">{{ '{:,.1f}'.format(billable_hours) }} project hrs <span class="sep">|</span> {{ '{:,.1f}'.format(nonbillable_hrs) }} admin hrs</div>
   </div>
-  <a class="fin-card" href="{{ url_for('commission_detail', salesperson_name=name) }}" style="text-decoration:none;color:inherit;display:block;">
-    <div class="fin-title"><i class="bi bi-graph-up me-1"></i>Commission</div>
-    <div class="fin-big text-green">{{ commission_rate }}%</div>
-    <div class="fin-detail">
-      Total Earned {{ currency_symbol }}{{ '{:,.2f}'.format(commission_earned) }} &nbsp;·&nbsp;
-      Total Paid {{ currency_symbol }}{{ '{:,.2f}'.format(commission_paid) }}
-    </div>
+  <a class="ep-ov-fcard purple" href="{{ url_for('commission_detail', salesperson_name=name) }}">
+    {{ _wave }}
+    <div class="t"><i class="bi bi-bar-chart-fill"></i>Commission</div>
+    <div class="big">{{ commission_rate }}%</div>
+    <div class="d">Total Earned {{ currency_symbol }}{{ '{:,.2f}'.format(commission_earned) }} <span class="sep">|</span> Total Paid {{ currency_symbol }}{{ '{:,.2f}'.format(commission_paid) }}</div>
   </a>
 </div>
 
