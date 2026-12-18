@@ -1,0 +1,154 @@
+{# Shared look for the employee "View All" pages (payroll, projects, advances, timesheets,
+   time off, expenses, medical). Included at the top of each page's content block. #}
+<script>document.documentElement.classList.add('ea');</script>
+<style>
+.ea .detail-breadcrumb { display:flex; align-items:center; gap:10px; font-size:15px; color:#334155; margin-bottom:14px; }
+.ea .detail-breadcrumb a { color:#15803d; font-weight:600; text-decoration:none; }
+.ea .detail-breadcrumb a:hover { text-decoration:underline; }
+.ea .detail-breadcrumb .ea-back { color:#64748b; font-weight:400; }
+.ea .detail-breadcrumb .ea-chev { color:#94a3b8; font-size:12px; }
+.ea .detail-breadcrumb .ea-cur { color:#334155; }
+
+.ea .detail-header { position:relative; overflow:hidden; display:flex; align-items:center; gap:18px; border-radius:16px;
+  padding:20px 24px; border:1px solid #e8eef3; box-shadow:0 2px 10px rgba(15,23,42,.05); margin-bottom:18px; }
+.ea .detail-header::after { content:""; position:absolute; right:0; bottom:0; width:34%; height:70%; pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 80' preserveAspectRatio='none'%3E%3Cpath d='M0 80 C60 76 90 40 140 30 C170 24 185 10 200 4 L200 80 Z' fill='%23dcf2e3'/%3E%3Cpath d='M40 80 C90 74 120 50 160 44 C180 41 192 32 200 26 L200 80 Z' fill='%23c6ead2'/%3E%3C/svg%3E") no-repeat right bottom / 100% 100%; opacity:.8; }
+.ea .ea-head-ic { position:relative; z-index:1; width:56px; height:56px; border-radius:14px; background:#e6f4ea; color:#15803d;
+  display:inline-flex; align-items:center; justify-content:center; font-size:28px; flex-shrink:0; }
+.ea .ea-head-txt { position:relative; z-index:1; }
+.ea .detail-title { font-size:24px; font-weight:800; color:#0f172a; margin-bottom:2px; letter-spacing:-.3px; }
+.ea .detail-sub { font-size:14.5px; color:#475569; }
+
+.ea .ea-stats { gap:16px !important; margin-bottom:18px !important; }
+.ea .ea-stat { position:relative; overflow:hidden; display:flex !important; align-items:flex-start; gap:14px;
+  border-radius:16px !important; padding:18px 18px 16px !important; border:1px solid #e8eef3 !important; box-shadow:0 2px 10px rgba(15,23,42,.05) !important; }
+.ea .ea-stat::after { content:""; position:absolute; right:0; bottom:0; width:55%; height:55%; pointer-events:none; opacity:.7;
+  background:no-repeat right bottom / 100% 100%; }
+.ea .ea-stat-ic { position:relative; z-index:1; width:46px; height:46px; border-radius:12px; display:inline-flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; }
+.ea .ea-stat-body { position:relative; z-index:1; min-width:0; }
+.ea .ea-stat-body > div:nth-child(1) { font-size:15px !important; font-weight:700 !important; color:#0f172a !important; text-transform:none !important; letter-spacing:0 !important; margin-bottom:2px !important; }
+.ea .ea-stat-body > div:nth-child(2) { font-size:28px !important; font-weight:800 !important; line-height:1.2; letter-spacing:-.3px; }
+.ea .ea-stat-body > div:nth-child(3) { font-size:14px !important; color:#475569 !important; margin-top:4px !important; }
+.ea .ea-stat.green  { background:linear-gradient(120deg,#ffffff 0%,#effaf2 100%) !important; }
+.ea .ea-stat.blue   { background:linear-gradient(120deg,#ffffff 0%,#eef4fe 100%) !important; }
+.ea .ea-stat.purple { background:linear-gradient(120deg,#ffffff 0%,#f4effd 100%) !important; }
+.ea .ea-stat.amber  { background:linear-gradient(120deg,#ffffff 0%,#fff6e8 100%) !important; }
+.ea .ea-stat.red    { background:linear-gradient(120deg,#ffffff 0%,#fff0f0 100%) !important; }
+.ea .ea-stat.red    .ea-stat-ic { background:#fde4e4; color:#dc2626; }
+.ea .ea-stat.red::after { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 80' preserveAspectRatio='none'%3E%3Cpath d='M0 80 C70 76 110 40 200 10 L200 80 Z' fill='%23fbd9d9'/%3E%3C/svg%3E"); }
+.ea .ea-stat-body > div:nth-child(2) { color:#0f172a !important; }
+.ea .ea-stat.amber .ea-stat-body > div:nth-child(2) { color:#d97706 !important; }
+.ea .ea-stat.red .ea-stat-body > div:nth-child(2) { color:#dc2626 !important; }
+.ea .data-table td.small, .ea .data-table td .small { font-size:14px; }
+.ea .ea-stat.green  .ea-stat-ic { background:#e6f4ea; color:#15803d; }
+.ea .ea-stat.blue   .ea-stat-ic { background:#e3edfd; color:#2563eb; }
+.ea .ea-stat.purple .ea-stat-ic { background:#efe8fd; color:#7c3aed; }
+.ea .ea-stat.amber  .ea-stat-ic { background:#fdf0d9; color:#d97706; }
+.ea .ea-stat.green::after  { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 80' preserveAspectRatio='none'%3E%3Cpath d='M0 80 C70 76 110 40 200 10 L200 80 Z' fill='%23d8f1e0'/%3E%3C/svg%3E"); }
+.ea .ea-stat.blue::after   { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 80' preserveAspectRatio='none'%3E%3Cpath d='M0 80 C70 76 110 40 200 10 L200 80 Z' fill='%23d9e6fb'/%3E%3C/svg%3E"); }
+.ea .ea-stat.purple::after { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 80' preserveAspectRatio='none'%3E%3Cpath d='M0 80 C70 76 110 40 200 10 L200 80 Z' fill='%23e8dcfb'/%3E%3C/svg%3E"); }
+.ea .ea-stat.amber::after  { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 80' preserveAspectRatio='none'%3E%3Cpath d='M0 80 C70 76 110 40 200 10 L200 80 Z' fill='%23fde6c4'/%3E%3C/svg%3E"); }
+
+.ea .data-table { border-radius:16px; border:1px solid #e8eef3; box-shadow:0 2px 10px rgba(15,23,42,.05); padding:14px 14px 6px; }
+.ea .data-table table { font-size:14.5px; border-collapse:separate; border-spacing:0; }
+.ea .data-table thead { background:transparent !important; border:none !important; }
+.ea .data-table thead th { background:#e6f4ea; color:#0f172a; font-size:15px; font-weight:700; padding:13px 16px; border:none; white-space:nowrap; }
+.ea .data-table thead th:first-child { border-radius:10px 0 0 10px; }
+.ea .data-table thead th:last-child { border-radius:0 10px 10px 0; }
+.ea .data-table thead th .ea-th-ic { color:#15803d; margin-right:8px; font-size:16px; }
+.ea .data-table td { color:#0f172a; padding:12px 16px; border-bottom:1px solid #eef2f6; vertical-align:middle; }
+.ea .data-table td.text-muted, .ea .data-table td .text-muted { color:#334155 !important; }
+.ea .data-table td.text-green, .ea .data-table td .text-green { color:#0f172a !important; font-weight:700; }
+.ea .data-table tbody tr:nth-child(even) td { background:#fafcfb; }
+.ea .data-table tbody tr:hover td { background:#f3faf5; }
+.ea .data-table .badge { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:8px; font-size:13px; font-weight:600; }
+.ea .data-table .badge i { font-size:14px; }
+.ea .data-table .ea-ok      { background:#dcfce7 !important; color:#15803d !important; }
+.ea .data-table .ea-wait    { background:#fef3c7 !important; color:#b45309 !important; }
+.ea .data-table .ea-bad     { background:#fee2e2 !important; color:#b91c1c !important; }
+.ea .data-table .ea-unpaid  { background:#ffedd5 !important; color:#c2410c !important; }
+.ea .data-table .ea-sub     { background:#dbeafe !important; color:#1d4ed8 !important; }
+.ea .data-table .ea-draft   { background:#f1f5f9 !important; color:#475569 !important; }
+.ea .data-table .badge-salary { background:#e0ecff; color:#1d4ed8; }
+.ea .data-table .badge-bonus  { background:#efe5ff; color:#6d28d9; }
+.ea .empty-state i { color:#15803d; opacity:.6; }
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  // Breadcrumb: ← Employees › Name › Page
+  var bc = document.querySelector('.detail-breadcrumb');
+  if (bc && !bc.dataset.ea) {
+    bc.dataset.ea = '1';
+    var links = Array.prototype.slice.call(bc.querySelectorAll('a'));
+    var cur = (bc.textContent.split('/').pop() || '').trim();
+    var html = '';
+    links.forEach(function (a, i) {
+      var t = a.textContent.replace(/^[←\s]+/, '').trim();
+      if (i === 0) html += '<a class="ea-back" href="' + a.getAttribute('href') + '" title="Back"><i class="bi bi-arrow-left"></i></a>';
+      html += (i ? '<i class="bi bi-chevron-right ea-chev"></i>' : '') + '<a href="' + a.getAttribute('href') + '"></a>';
+    });
+    bc.innerHTML = html + '<i class="bi bi-chevron-right ea-chev"></i><span class="ea-cur"></span>';
+    var anchors = bc.querySelectorAll('a:not(.ea-back)');
+    links.forEach(function (a, i) { if (anchors[i]) anchors[i].textContent = a.textContent.replace(/^[←\s]+/, '').trim(); });
+    bc.querySelector('.ea-cur').textContent = cur;
+  }
+
+  // Header: big icon tile on the left
+  var hd = document.querySelector('.detail-header');
+  if (hd && !hd.querySelector('.ea-head-ic')) {
+    var ti = hd.querySelector('.detail-title'), ic = ti && ti.querySelector('i.bi');
+    var tile = document.createElement('span'); tile.className = 'ea-head-ic';
+    tile.innerHTML = '<i class="bi ' + (ic ? (ic.className.match(/bi-[\w-]+/) || ['bi-list'])[0] : 'bi-list') + '"></i>';
+    if (ic) ic.remove();
+    var wrap = document.createElement('div'); wrap.className = 'ea-head-txt';
+    while (hd.firstChild) wrap.appendChild(hd.firstChild);
+    hd.appendChild(tile); hd.appendChild(wrap);
+  }
+
+  // Stat cards: icon + tint
+  var grid = hd && hd.nextElementSibling;
+  if (grid && grid.children.length && !grid.classList.contains('ea-stats') && !grid.classList.contains('data-table')) {
+    grid.classList.add('ea-stats');
+    var tones = ['green', 'blue', 'purple', 'amber'];
+    var icons = [[/pending|awaiting/i, 'bi-hourglass-split', 'amber'], [/outstanding|balance/i, 'bi-hourglass-split', 'amber'],
+                 [/reject/i, 'bi-x-octagon', 'red'], [/draft/i, 'bi-pencil-square', 'purple'], [/submitted/i, 'bi-send', 'blue'],
+                 [/^\s*open/i, 'bi-folder2-open', 'blue'], [/closed|settled/i, 'bi-check2-circle', 'green'],
+                 [/recovered/i, 'bi-arrow-repeat', 'green'], [/bonus/i, 'bi-gift', 'blue'], [/paid record/i, 'bi-receipt', 'purple'],
+                 [/approved/i, 'bi-check2-circle', 'blue'], [/hour/i, 'bi-clock', 'green'], [/day|leave|time off/i, 'bi-calendar-check', 'green'],
+                 [/project/i, 'bi-folder2-open', 'green'], [/advance/i, 'bi-wallet2', 'green'], [/claim|medical/i, 'bi-heart-pulse', 'green'],
+                 [/salary|amount|total/i, 'bi-database', 'green']];
+    Array.prototype.forEach.call(grid.children, function (card, i) {
+      var label = (card.firstElementChild && card.firstElementChild.textContent) || '';
+      var m = icons.filter(function (x) { return x[0].test(label); })[0];
+      card.classList.add('ea-stat', m ? m[2] : tones[i % 4]);
+      var body = document.createElement('div'); body.className = 'ea-stat-body';
+      while (card.firstChild) body.appendChild(card.firstChild);
+      var ic = document.createElement('span'); ic.className = 'ea-stat-ic';
+      ic.innerHTML = '<i class="bi ' + (m ? m[1] : 'bi-bar-chart') + '"></i>';
+      card.appendChild(ic); card.appendChild(body);
+    });
+  }
+
+  // Column header icons
+  var thIcons = [[/period|timeline/i, 'bi-calendar-range'], [/date|submitted|requested/i, 'bi-calendar3'], [/type|category/i, 'bi-tag'],
+                 [/hour/i, 'bi-clock'], [/day/i, 'bi-calendar-check'], [/amount|claimed|approved|adjusted|balance|outstanding|advance/i, 'bi-database'],
+                 [/status/i, 'bi-activity'], [/note|description|reason/i, 'bi-file-earmark-text'], [/receipt/i, 'bi-paperclip'],
+                 [/project/i, 'bi-folder2']];
+  document.querySelectorAll('.data-table thead th').forEach(function (th) {
+    if (th.querySelector('.ea-th-ic')) return;
+    var t = th.textContent.trim(), m = thIcons.filter(function (x) { return x[0].test(t); })[0];
+    if (/BDT/.test(t)) m = [0, 'bi-currency-exchange'];
+    if (m) th.insertAdjacentHTML('afterbegin', '<i class="bi ' + m[1] + ' ea-th-ic"></i>');
+  });
+
+  // Status pills with icons
+  var st = [[/^(paid|approved|closed|completed|active)$/i, 'ea-ok', 'bi-check-circle-fill'], [/^(pending|open|in progress)$/i, 'ea-wait', 'bi-clock-fill'],
+            [/^rejected$/i, 'ea-bad', 'bi-x-circle-fill'], [/^unpaid$/i, 'ea-unpaid', 'bi-exclamation-circle-fill'],
+            [/^submitted$/i, 'ea-sub', 'bi-send-fill'], [/^draft$/i, 'ea-draft', 'bi-pencil-fill']];
+  document.querySelectorAll('.data-table tbody .badge').forEach(function (b) {
+    var t = b.textContent.trim(), m = st.filter(function (x) { return x[0].test(t); })[0];
+    if (!m || b.querySelector('i')) return;
+    b.classList.add(m[1]); b.insertAdjacentHTML('afterbegin', '<i class="bi ' + m[2] + '"></i>');
+  });
+});
+</script>
