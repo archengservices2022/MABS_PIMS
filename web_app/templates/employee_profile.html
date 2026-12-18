@@ -1419,6 +1419,7 @@
             {% if can_edit.get('documents') %}
             {% if p.cat == 'Digital Signature' %}<button type="button" title="Change" onclick="epOpenTab('personal'); epOpenSignPad()"><i class="bi bi-pencil-square"></i></button>
             {% else %}<button type="button" title="Change" onclick="document.getElementById('epPhotoInput').click()"><i class="bi bi-pencil-square"></i></button>{% endif %}
+            <button type="button" title="Delete" onclick="epDeletePic('{{ 'signature' if p.cat == 'Digital Signature' else 'photo' }}', this)"><i class="bi bi-trash"></i></button>
             {% endif %}
           </td>
         </tr>
@@ -1965,6 +1966,14 @@
       if (d && d.ok) { showSign(true); toast('Signature saved'); if (done) done(true); }
       else { if (done) done(false, (d && d.error)); else alert((d && d.error) || 'Could not save the signature.'); }
     }).catch(function () { if (done) done(false, 'Network error. Please try again.'); else alert('Network error. Please try again.'); });
+  };
+  window.epDeletePic = function (kind, btn) {
+    if (!confirm(kind === 'photo' ? 'Remove this profile photo?' : 'Remove this signature?')) return;
+    btn.disabled = true;
+    post(BASE + '/' + kind + '/delete', {}).then(function (d) {
+      if (d && d.ok) reloadOn('documents');
+      else { btn.disabled = false; alert((d && d.error) || 'Could not remove it.'); }
+    });
   };
   window.epDeleteSign = function () {
     if (!confirm('Remove this signature?')) return;
