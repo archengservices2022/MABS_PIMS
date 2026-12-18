@@ -472,6 +472,15 @@
       {% for o in opts.split(',') %}<option value="{{ o }}" {% if v == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
       {% if v and v not in opts.split(',') %}<option value="{{ v }}" selected>{{ v }}</option>{% endif %}
     </select>
+    {% elif ftype == 'select_custom' %}
+    {% set _is_custom = v and v not in opts.split(',') %}
+    <select class="form-select form-select-sm ep-custom-sel" name="{{ key }}" onchange="epCustomToggle(this)">
+      <option value="">— Select —</option>
+      {% for o in opts.split(',') %}<option value="{{ o }}" {% if v == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
+      <option value="__custom__" {% if _is_custom %}selected{% endif %}>Custom…</option>
+    </select>
+    <input class="form-control form-control-sm mt-2 ep-custom-input" data-custom-for="{{ key }}" maxlength="80"
+           placeholder="Type a custom {{ label|lower }}" value="{{ v if _is_custom else '' }}" {% if not _is_custom %}hidden{% endif %}>
     {% elif ftype == 'textarea' %}
     <textarea class="form-control form-control-sm" name="{{ key }}" rows="2">{{ v }}</textarea>
     {% else %}
@@ -1388,9 +1397,15 @@
     var first = s.querySelector('.ep-form input, .ep-form select, .ep-form textarea');
     if (first) first.focus();
   };
+  window.epCustomToggle = function (sel) {
+    var inp = sel.parentNode.querySelector('[data-custom-for="' + sel.name + '"]');
+    if (!inp) return;
+    inp.hidden = sel.value !== '__custom__';
+    if (!inp.hidden) inp.focus();
+  };
   window.epCancel = function (btn) {
     var s = sectionOf(btn); var f = btn.closest('form');
-    if (f) { f.reset(); setMsg(f, ''); }
+    if (f) { f.reset(); setMsg(f, ''); f.querySelectorAll('.ep-custom-sel').forEach(epCustomToggle); }
     if (s) s.classList.remove('editing');
   };
 
@@ -1406,6 +1421,12 @@
     ev.preventDefault();
     var form = ev.target, data = {};
     form.querySelectorAll('[name]').forEach(function (el) { data[el.name] = el.value; });
+    var missing = null;
+    form.querySelectorAll('[data-custom-for]').forEach(function (inp) {
+      var k = inp.dataset.customFor;
+      if (data[k] === '__custom__') { data[k] = inp.value.trim(); if (!data[k]) missing = inp; }
+    });
+    if (missing) { setMsg(form, 'Please type the custom value.'); missing.focus(); return false; }
     busy(form, true); setMsg(form, '');
     post(BASE + '/details/' + section, data).then(function (d) {
       busy(form, false);
@@ -1416,6 +1437,7 @@
           document.querySelectorAll('[data-bind="' + k + '"]').forEach(function (el) { el.textContent = vals[k] || (el.matches('.ep-empid, .ep-dept') ? '' : '—'); });
         });
         // keep the form's "reset" state in sync so Cancel next time restores the saved values
+        form.querySelectorAll('[data-custom-for]').forEach(function (el) { el.defaultValue = el.value; });
         form.querySelectorAll('[name]').forEach(function (el) {
           if (el.tagName === 'SELECT') el.querySelectorAll('option').forEach(function (o) { o.defaultSelected = o.selected; });
           else el.defaultValue = el.value;
