@@ -414,7 +414,7 @@
           {% if can_edit.get('personal') %}
           <form class="ep-form" onsubmit="return epSave(event, 'personal')">
             <div class="ep-fgrid">
-              <div class="full">
+              <div>
                 <label>Full Name</label>
                 {% if is_admin %}
                 <input class="form-control form-control-sm" name="full_name" value="{{ name }}" required maxlength="120">
