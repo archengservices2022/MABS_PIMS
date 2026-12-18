@@ -602,6 +602,9 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
 .ep-empty-cell { text-align:center; padding:26px 10px 18px !important; color:#334155; font-size:14px; border:none !important; }
 .ep-empty-cell i { display:block; font-size:38px; color:#15803d; opacity:.85; margin-bottom:6px; }
 .ep-pane[data-pane="overview"] .prof-table-wrap tbody tr:hover td.ep-empty-cell { background:transparent; }
+
+.ep-full-row { margin-bottom:2px; }
+.ep-full-row > .ep-row { background:#f5f7f6; }
 </style>
 
 {# ── helpers ─────────────────────────────────────────────────────────────── #}
@@ -653,7 +656,7 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
 {% macro form_fields(sec, fields) -%}
   {% for key, label, ftype, opts in fields %}
   {% set v = fval(sec, key) %}
-  <div class="{{ 'full' if ftype == 'textarea' else '' }}">
+  <div class="{{ 'full' if ftype == 'textarea' or key in ('account_name', 'mfs_account_name') else '' }}">
     <label>{{ label }}</label>
     {% if ftype == 'select' %}
     <select class="form-select form-select-sm" name="{{ key }}">
@@ -684,10 +687,16 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
     {% if can_edit.get(sec) %}<button type="button" class="ep-edit-btn no-print" onclick="epEdit(this)"><i class="bi bi-pencil-square"></i> Edit</button>{% endif %}
   </div>
   <div class="ep-sec-body">
-    <div class="ep-view"><div class="ep-grid">{{ view_rows(sec, fields) }}</div></div>
+    {% set _fullk = ['account_name', 'mfs_account_name'] %}
+    {% set _full = fields | selectattr(0, 'in', _fullk) | list %}
+    {% set _rest = fields | rejectattr(0, 'in', _fullk) | list %}
+    <div class="ep-view">
+      {% if _full %}<div class="ep-grid one ep-full-row">{{ view_rows(sec, _full) }}</div>{% endif %}
+      <div class="ep-grid">{{ view_rows(sec, _rest) }}</div>
+    </div>
     {% if can_edit.get(sec) %}
     <form class="ep-form" onsubmit="return epSave(event, '{{ sec }}')">
-      <div class="ep-fgrid">{{ form_fields(sec, fields) }}</div>
+      <div class="ep-fgrid">{{ form_fields(sec, _full + _rest) }}</div>
       <div class="ep-form-actions">
         <span class="ep-msg"></span>
         <button type="button" class="btn-ep-outline" onclick="epCancel(this)">Cancel</button>
