@@ -558,7 +558,10 @@
   {% elif t == 'textarea' %}
   <textarea class="form-control form-control-sm" data-col="{{ c }}" rows="2">{{ v }}</textarea>
   {% else %}
-  <input class="form-control form-control-sm" data-col="{{ c }}" type="{{ 'date' if t == 'date' else 'text' }}" value="{{ v }}">
+  {% set _ph = {'country':'e.g. Bangladesh, USA', 'degree':'e.g. SSC, HSC, BSc', 'major':'e.g. Science, Civil',
+                 'institution':'School / college / university', 'board':'e.g. Dhaka Board, Texas', 'result_type':'e.g. GPA, CGPA, Division',
+                 'result':'e.g. 5.00, 3.72, First Class', 'company':'Company name', 'position':'e.g. Site Engineer', 'location':'e.g. Dhaka, Houston TX'} %}
+  <input class="form-control form-control-sm" data-col="{{ c }}" type="{{ 'date' if t == 'date' else 'text' }}" value="{{ v }}" placeholder="{{ _ph.get(c, '') if t != 'date' else '' }}" maxlength="200">
   {% endif %}
 </div>
 {%- endmacro %}

@@ -21988,28 +21988,14 @@ _US_STATES = ["Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorad
 EMP_COUNTRIES = {"": ["Bangladesh", "United States", "India", "Canada", "United Kingdom", "Australia",
                       "United Arab Emirates", "Saudi Arabia", "Qatar", "Malaysia", "Singapore", "Germany"]}
 EMP_DETAIL_LISTS = {
-    "education": [
-        ("country", "Country", "combo", EMP_COUNTRIES),
-        ("degree", "Degree / Level", "combo", {
-            "Bangladesh": ["SSC", "Dakhil", "O Level", "HSC", "Alim", "A Level", "Diploma in Engineering",
-                           "BSc in Engineering", "Bachelor of Science (BSc)", "Bachelor of Arts (BA)",
-                           "Bachelor of Business Administration (BBA)", "Bachelor (Honours)",
-                           "Master of Science (MSc)", "Master of Engineering (MEng)",
-                           "Master of Business Administration (MBA)", "Master of Arts (MA)", "MPhil", "PhD"],
-            "United States": ["High School Diploma", "GED", "Associate Degree", "Bachelor's Degree (BS)",
-                              "Bachelor's Degree (BA)", "Master's Degree (MS)", "Master's Degree (MEng)",
-                              "MBA", "Doctorate (PhD)", "Professional Degree", "Professional Certificate"]}),
-        ("major", "Group / Major", "combo", {
-            "Bangladesh": ["Science", "Business Studies", "Humanities"],
-            "": ["Civil Engineering", "Mechanical Engineering", "Electrical Engineering",
-                 "Electrical & Electronic Engineering", "Computer Science & Engineering", "Architecture",
-                 "Industrial Engineering", "Chemical Engineering", "Business Administration",
-                 "Accounting", "Finance"]}),
+    "education": [   # all typed freely by the employee
+        ("country", "Country", "text", ""),
+        ("degree", "Degree / Level", "text", ""),
+        ("major", "Group / Major", "text", ""),
         ("institution", "Institution", "text", ""),
-        ("board", "Board / State", "combo", {"Bangladesh": _BD_BOARDS, "United States": _US_STATES}),
+        ("board", "Board / State", "text", ""),
         ("year", "Passing Year", "year", ""),
-        ("result_type", "Result Type", "combo", {"": ["GPA (out of 5.00)", "CGPA (out of 4.00)", "GPA (out of 4.0)",
-                                                        "Division / Class", "Percentage", "Grade", "Pass"]}),
+        ("result_type", "Result Type", "text", ""),
         ("result", "Result", "text", ""),
     ],
     "experience": [
