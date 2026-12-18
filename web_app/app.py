@@ -21892,7 +21892,6 @@ EMP_DETAIL_SECTIONS = {
         ("marital_status", "Marital Status", "select", "Single,Married,Divorced,Widowed"),
         ("nationality", "Nationality", "text", ""),
         ("blood_group", "Blood Group", "select", "A+,A-,B+,B-,AB+,AB-,O+,O-"),
-        ("religion", "Religion", "text", ""),
         ("national_id", "National ID (NID)", "text", ""),
         ("passport_number", "Passport Number", "text", ""),
         ("passport_expiry", "Passport Expiry", "date", ""),
