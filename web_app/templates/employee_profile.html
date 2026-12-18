@@ -322,6 +322,36 @@
   .ep-layout > div:first-child { display:flex; flex-direction:column; }
   .ep-layout > div:first-child > .ep-quick { flex:1 1 auto; }
 }
+
+/* Signature block */
+.ep-with-sign { display:flex; gap:18px; align-items:stretch; }
+.ep-with-sign > .ep-grid { flex:1 1 auto; min-width:0; }
+.ep-sign { flex:0 0 230px; display:flex; flex-direction:column; border:1px solid #e2e8f0; border-radius:12px; padding:10px 12px 12px; background:#fbfdfc; }
+.ep-sign-title { font-size:14.5px; font-weight:700; color:#0f172a; text-align:center; margin-bottom:8px; }
+.ep-sign-title i { color:#15803d; }
+.ep-sign-box { flex:1 1 auto; min-height:110px; border:1.5px dashed #cfe5d7; border-radius:10px; background:#fff; display:flex; align-items:center; justify-content:center; padding:8px; overflow:hidden; }
+.ep-sign-box img { max-width:100%; max-height:130px; object-fit:contain; }
+.ep-sign-empty { font-size:12.5px; color:#94a3b8; }
+.ep-sign-actions { display:flex; gap:6px; margin-top:8px; }
+.ep-sign-actions button { flex:1; border:1px solid #cfe5d7; background:#fff; color:#15803d; border-radius:8px; font-size:12.5px; font-weight:600; padding:5px 6px; display:inline-flex; align-items:center; justify-content:center; gap:5px; }
+.ep-sign-actions button:hover { background:#f0fdf4; border-color:#16a34a; }
+.ep-sign-actions button.del { flex:0 0 34px; color:#b91c1c; border-color:#fecaca; }
+.ep-sign-actions button.del:hover { background:#fef2f2; }
+.ep-with-sign .ep-row .lbl { flex-basis:136px; }
+@media (max-width:1300px){ .ep-with-sign { flex-direction:column; } .ep-sign { flex-basis:auto; } }
+.ep-pad-wrap { position:relative; border:1.5px dashed #cfe5d7; border-radius:12px; background:#fff; height:240px; }
+.ep-pad-wrap canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair; border-radius:12px; }
+.ep-pad-line { position:absolute; left:8%; right:8%; bottom:58px; border-bottom:1.5px solid #e2e8f0; pointer-events:none; }
+.ep-pad-hint { position:absolute; left:0; right:0; bottom:28px; text-align:center; font-size:12.5px; color:#94a3b8; pointer-events:none; }
+.ep-pad-wrap.inked .ep-pad-hint { display:none; }
+@media print { .ep-sign { break-inside:avoid; } }
+.ep-sign { flex-basis:205px; }
+.ep-with-sign { gap:14px; }
+.ep-with-sign .ep-grid { column-gap:18px; }
+.ep-with-sign .ep-row { padding:4px 6px; }
+.ep-with-sign .ep-row .ri { flex-basis:22px; }
+.ep-with-sign .ep-row .lbl { flex-basis:118px; font-size:13px; }
+.ep-with-sign .ep-row .sep { flex-basis:12px; }
 </style>
 
 {# ── helpers ─────────────────────────────────────────────────────────────── #}
@@ -553,10 +583,28 @@
           {% if can_edit.get('personal') %}<button type="button" class="ep-edit-btn no-print" onclick="epEdit(this)"><i class="bi bi-pencil-square"></i> Edit</button>{% endif %}
         </div>
         <div class="ep-sec-body">
-          <div class="ep-view">
+          <div class="ep-view ep-with-sign">
             <div class="ep-grid">
               <div class="ep-row">{{ ic('full_name') }}<span class="lbl">Full Name</span><span class="sep">:</span><span class="val" data-key="full_name">{{ name or '—' }}</span></div>
               {{ view_rows('personal', detail_sections['personal']) }}
+            </div>
+            <div class="ep-sign">
+              <div class="ep-sign-title"><i class="bi bi-pen"></i> Signature</div>
+              <div class="ep-sign-box" id="epSignBox">
+                {% if signature_version %}
+                <img src="{{ url_for('employee_signature', uid=uid) }}?v={{ signature_version }}" alt="Signature of {{ name }}">
+                {% else %}
+                <span class="ep-sign-empty">No signature added</span>
+                {% endif %}
+              </div>
+              {% if can_edit.get('personal') %}
+              <div class="ep-sign-actions no-print">
+                <button type="button" onclick="epOpenSignPad()" title="Draw signature"><i class="bi bi-vector-pen"></i> Draw</button>
+                <button type="button" onclick="document.getElementById('epSignInput').click()" title="Upload a photo or scan of the signature"><i class="bi bi-upload"></i> Upload</button>
+                <button type="button" class="del" id="epSignDel" onclick="epDeleteSign()" title="Remove signature" {% if not signature_version %}hidden{% endif %}><i class="bi bi-trash3"></i></button>
+                <input type="file" id="epSignInput" accept="image/*" hidden onchange="epUploadSign(this.files[0]); this.value='';">
+              </div>
+              {% endif %}
             </div>
           </div>
           {% if can_edit.get('personal') %}
@@ -1222,6 +1270,28 @@
   </div>
 </div>
 
+{% if can_edit.get('personal') %}
+<div class="modal fade" id="epSignModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content" style="border-radius:14px;">
+      <div class="modal-header" style="background:linear-gradient(90deg,#e6f4ea,#f3faf5);">
+        <h5 class="modal-title" style="font-weight:700;"><i class="bi bi-vector-pen me-2" style="color:#15803d;"></i>Draw Signature</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="ep-pad-wrap"><canvas id="epSignPad"></canvas><span class="ep-pad-line"></span><span class="ep-pad-hint">Sign here with your mouse, finger or stylus</span></div>
+      </div>
+      <div class="modal-footer">
+        <span class="ep-msg me-auto" id="epSignMsg"></span>
+        <button type="button" class="btn-ep-outline" onclick="epClearPad()"><i class="bi bi-eraser"></i> Clear</button>
+        <button type="button" class="btn-ep-outline" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn-ep" id="epSignSave" onclick="epSavePad()"><i class="bi bi-check2"></i> Save Signature</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
 <script>
 (function () {
   var UID = {{ uid | tojson }};
@@ -1438,6 +1508,67 @@
     else if (days <= 30) { el.classList.add('soon'); el.title = 'Expires in ' + days + ' day(s)'; el.textContent += ' · ' + days + 'd left'; }
     else el.classList.add('ok');
   });
+
+  // ── Signature: upload, draw, remove ──
+  var SIGN_URL = {{ url_for('employee_signature', uid=uid) | tojson }};
+  function showSign(has) {
+    var box = document.getElementById('epSignBox'), del = document.getElementById('epSignDel');
+    if (!box) return;
+    box.innerHTML = has ? '<img alt="Signature" src="' + SIGN_URL + '?v=' + Date.now() + '">' : '<span class="ep-sign-empty">No signature added</span>';
+    if (del) del.hidden = !has;
+  }
+  window.epUploadSign = function (file, done) {
+    if (!file) return;
+    var fd = new FormData(); fd.append('signature', file, file.name || 'signature.png');
+    post(BASE + '/signature', fd, true).then(function (d) {
+      if (d && d.ok) { showSign(true); toast('Signature saved'); if (done) done(true); }
+      else { if (done) done(false, (d && d.error)); else alert((d && d.error) || 'Could not save the signature.'); }
+    }).catch(function () { if (done) done(false, 'Network error. Please try again.'); else alert('Network error. Please try again.'); });
+  };
+  window.epDeleteSign = function () {
+    if (!confirm('Remove this signature?')) return;
+    post(BASE + '/signature/delete', {}).then(function (d) {
+      if (d && d.ok) { showSign(false); toast('Signature removed'); } else alert((d && d.error) || 'Could not remove the signature.');
+    });
+  };
+  var pad = document.getElementById('epSignPad'), pctx, drawing = false, inked = false, last = null;
+  function sizePad() {
+    var r = pad.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    pad.width = Math.round(r.width * dpr); pad.height = Math.round(r.height * dpr);
+    pctx = pad.getContext('2d'); pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    pctx.lineWidth = 2.4; pctx.lineCap = 'round'; pctx.lineJoin = 'round'; pctx.strokeStyle = '#0f172a';
+    inked = false; pad.parentNode.classList.remove('inked');
+  }
+  window.epClearPad = function () { if (pad) sizePad(); var m = document.getElementById('epSignMsg'); if (m) m.textContent = ''; };
+  window.epOpenSignPad = function () {
+    var el = document.getElementById('epSignModal'); if (!el) return;
+    var m = bootstrap.Modal.getOrCreateInstance(el);
+    el.addEventListener('shown.bs.modal', function once() { el.removeEventListener('shown.bs.modal', once); sizePad(); });
+    m.show();
+  };
+  if (pad) {
+    function pt(e) { var r = pad.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    pad.addEventListener('pointerdown', function (e) { drawing = true; last = pt(e); pad.setPointerCapture(e.pointerId); pctx.beginPath(); pctx.arc(last.x, last.y, 1.1, 0, Math.PI * 2); pctx.fillStyle = '#0f172a'; pctx.fill(); inked = true; pad.parentNode.classList.add('inked'); e.preventDefault(); });
+    pad.addEventListener('pointermove', function (e) {
+      if (!drawing) return; var p = pt(e);
+      pctx.beginPath(); pctx.moveTo(last.x, last.y);
+      pctx.quadraticCurveTo(last.x, last.y, (last.x + p.x) / 2, (last.y + p.y) / 2); pctx.lineTo(p.x, p.y); pctx.stroke();
+      last = p; e.preventDefault();
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { pad.addEventListener(ev, function () { drawing = false; }); });
+  }
+  window.epSavePad = function () {
+    var msg = document.getElementById('epSignMsg'), btn = document.getElementById('epSignSave');
+    if (!inked) { msg.style.color = '#b91c1c'; msg.textContent = 'Please sign in the box first.'; return; }
+    btn.disabled = true; var h = btn.innerHTML; btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Saving…';
+    pad.toBlob(function (blob) {
+      epUploadSign(new File([blob], 'signature.png', { type: 'image/png' }), function (ok, err) {
+        btn.disabled = false; btn.innerHTML = h;
+        if (ok) bootstrap.Modal.getInstance(document.getElementById('epSignModal')).hide();
+        else { msg.style.color = '#b91c1c'; msg.textContent = err || 'Could not save.'; }
+      });
+    }, 'image/png');
+  };
 
   // Account number: show / hide
   window.epToggleMask = function (btn) {

@@ -21908,6 +21908,7 @@ def employee_profile(uid):
                            detail_sections=EMP_DETAIL_SECTIONS, detail_lists=EMP_DETAIL_LISTS,
                            emp_user_fields=EMP_USER_FIELDS, doc_categories=EMP_DOC_CATEGORIES,
                            doc_max_mb=_EMP_DOC_MAX_MB, photo_version=details.get("photo_version") or "",
+                           signature_version=details.get("signature_version") or "",
                            viewer_uid=session.get("user_uid", ""), **data)
 
 
@@ -22140,6 +22141,80 @@ def employee_photo_upload(uid):
     if ok:
         fb_update(f"/employee_details/{uid}", {"photo_version": datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")})
     return jsonify({"ok": True}) if ok else (jsonify({"error": "Could not save the photo."}), 500)
+
+
+@app.route("/employee_profile/<uid>/signature", methods=["GET"])
+@login_required
+def employee_signature(uid):
+    """Serve the employee's signature image (404 when none is saved)."""
+    if not _emp_details_can_view(uid):
+        abort(403)
+    rec = fb_get(f"/employee_signatures/{uid}") or {}
+    b64 = rec.get("data", "") if isinstance(rec, dict) else ""
+    if not b64:
+        abort(404)
+    try:
+        content = base64.b64decode(b64)
+    except Exception:
+        abort(404)
+    from flask import Response as _Resp
+    return _Resp(content, mimetype="image/png",
+                 headers={"Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff"})
+
+
+@app.route("/employee_profile/<uid>/signature", methods=["POST"])
+@login_required
+def employee_signature_upload(uid):
+    """Save a signature (uploaded image or drawn on the page). Trimmed to the ink
+    and stored as a PNG; a white paper background is made transparent."""
+    if not _emp_details_can_edit(uid, "personal"):
+        return jsonify({"error": "You don't have permission to change this signature."}), 403
+    f = request.files.get("signature")
+    if not f or not f.filename:
+        return jsonify({"error": "Please choose or draw a signature."}), 400
+    if not (f.content_type or "").lower().startswith("image/"):
+        return jsonify({"error": "Please choose an image file (JPG or PNG)."}), 400
+    raw = f.read()
+    if len(raw) > _EMP_PHOTO_MAX_MB * 1024 * 1024:
+        return jsonify({"error": f"Image is too large (max {_EMP_PHOTO_MAX_MB} MB)."}), 400
+    try:
+        from PIL import Image, ImageOps
+        import io as _io
+        img = ImageOps.exif_transpose(Image.open(_io.BytesIO(raw))).convert("RGBA")
+        img.thumbnail((1600, 1600))
+        # Paper photo/scan: near-white pixels become transparent so it sits cleanly on any background
+        from PIL import ImageChops
+        w, h = img.size
+        white = img.convert("L").point(lambda v: 255 if v > 215 else 0)
+        img.putalpha(ImageChops.subtract(img.getchannel("A"), white))
+        bbox = img.getchannel("A").getbbox()
+        if not bbox:
+            return jsonify({"error": "The signature looks empty. Please try again."}), 400
+        pad = 8
+        img = img.crop((max(0, bbox[0] - pad), max(0, bbox[1] - pad), min(w, bbox[2] + pad), min(h, bbox[3] + pad)))
+        img.thumbnail((700, 260))
+        buf = _io.BytesIO()
+        img.save(buf, format="PNG", optimize=True)
+        raw = buf.getvalue()
+    except Exception:
+        return jsonify({"error": "That image could not be read. Please try a JPG or PNG."}), 400
+    now = datetime.now(timezone.utc)
+    ok = fb_update(f"/employee_signatures/{uid}", {"data": base64.b64encode(raw).decode("ascii"),
+                                                  "updated_at": now.isoformat(),
+                                                  "updated_by": session.get("user_name", "")})
+    if ok:
+        fb_update(f"/employee_details/{uid}", {"signature_version": now.strftime("%Y%m%d%H%M%S")})
+    return jsonify({"ok": True}) if ok else (jsonify({"error": "Could not save the signature."}), 500)
+
+
+@app.route("/employee_profile/<uid>/signature/delete", methods=["POST"])
+@login_required
+def employee_signature_delete(uid):
+    if not _emp_details_can_edit(uid, "personal"):
+        return jsonify({"error": "You don't have permission to remove this signature."}), 403
+    fb_delete(f"/employee_signatures/{uid}")
+    fb_update(f"/employee_details/{uid}", {"signature_version": None})
+    return jsonify({"ok": True})
 
 
 @app.route("/employee_profile/<uid>/photo/delete", methods=["POST"])
