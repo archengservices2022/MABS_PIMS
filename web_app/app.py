@@ -21873,6 +21873,23 @@ def employee_profile(uid):
     can_edit = {sec: _emp_details_can_edit(uid, sec)
                 for sec in list(EMP_DETAIL_SECTIONS) + list(EMP_DETAIL_LISTS) + ["documents"]}
 
+    # Older profiles kept a single "mobile banking" number; show it in Digital Payment
+    _old_mfs = ((details.get("banking") or {}).get("mobile_banking") or "").strip()
+    if _old_mfs and not (details.get("digital_payment") or {}).get("mfs_number"):
+        details = dict(details, digital_payment=dict(details.get("digital_payment") or {}, mfs_number=_old_mfs))
+
+    # Required-documents checklist
+    # Show documents saved under the old category names with the new names
+    documents = [dict(d, category=_EMP_DOC_ALIASES.get(d.get("category") or "", d.get("category") or ""))
+                 for d in documents]
+    doc_have = {}
+    for d in documents:
+        doc_have[d["category"]] = doc_have.get(d["category"], 0) + 1
+    if details.get("photo_version"):
+        doc_have["Profile Photograph"] = doc_have.get("Profile Photograph", 0) + 1
+    if details.get("signature_version"):
+        doc_have["Digital Signature"] = doc_have.get("Digital Signature", 0) + 1
+
     def _ym_label(total_months):
         y, m = divmod(max(0, int(total_months)), 12)
         parts = ([f"{y} Year{'s' if y != 1 else ''}"] if y else []) + ([f"{m} Month{'s' if m != 1 else ''}"] if m else [])
@@ -21906,7 +21923,8 @@ def employee_profile(uid):
                            tenure_long=tenure_long, total_experience=total_experience,
                            details=details, documents=documents, can_edit=can_edit,
                            detail_sections=EMP_DETAIL_SECTIONS, detail_lists=EMP_DETAIL_LISTS,
-                           emp_user_fields=EMP_USER_FIELDS, doc_categories=EMP_DOC_CATEGORIES,
+                           emp_user_fields=EMP_USER_FIELDS, doc_categories=EMP_DOC_CATEGORIES, doc_groups=EMP_DOC_GROUPS,
+                           doc_required=EMP_DOC_REQUIRED, doc_optional=EMP_DOC_OPTIONAL, doc_have=doc_have,
                            doc_max_mb=_EMP_DOC_MAX_MB, photo_version=details.get("photo_version") or "",
                            signature_version=details.get("signature_version") or "",
                            viewer_uid=session.get("user_uid", ""), **data)
@@ -21959,16 +21977,24 @@ EMP_DETAIL_SECTIONS = {
         ("emergency_alt_phone", "Alternate Emergency Phone", "tel", ""),
         ("emergency_address", "Emergency Contact Address", "textarea", ""),
     ],
+    # Bank details work for Bangladesh and US banks (routing = BD routing no. / US ABA no.)
     "banking": [
         ("bank_name", "Bank Name", "text", ""),
+        ("branch", "Branch Name", "text", ""),
         ("account_name", "Account Holder Name", "text", ""),
         ("account_number", "Account Number", "text", ""),
-        ("account_type", "Account Type", "select", "Savings,Current,Salary"),
-        ("branch", "Branch", "text", ""),
         ("routing_number", "Routing Number", "text", ""),
-        ("swift_code", "SWIFT / IBAN", "text", ""),
-        ("mobile_banking", "Mobile Banking (bKash / Nagad)", "text", ""),
-        ("payment_method", "Salary Payment Method", "select", "Bank Transfer,Cash,Cheque,Mobile Banking"),
+        ("account_type", "Account Type", "select", "Savings,Current,Salary,Checking"),
+        ("swift_code", "SWIFT Code", "text", ""),
+        ("payment_method", "Salary Payment Method", "select",
+         "Bank Transfer,bKash,Nagad,Rocket,Direct Deposit (ACH),Cheque,Cash"),
+    ],
+    # Mobile financial services (Bangladesh)
+    "digital_payment": [
+        ("mfs_provider", "Payment Provider", "select", "bKash,Nagad,Rocket,Upay"),
+        ("mfs_account_name", "Account Holder Name", "text", ""),
+        ("mfs_number", "Mobile Account Number", "tel", ""),
+        ("mfs_account_type", "Account Type", "select", "Personal,Merchant"),
     ],
 }
 # List sections: each entry is a small record; columns shown in the table / form.
@@ -22011,8 +22037,30 @@ EMP_DETAIL_LISTS = {
 }
 # Fields that already live on /users/<uid> and are used elsewhere in the app.
 EMP_USER_FIELDS = {"phone", "emp_id", "title", "department", "hire_date"}
-EMP_DOC_CATEGORIES = ["Resume / CV", "Appointment Letter", "Contract", "National ID", "Passport",
-                      "Certificate", "Bank Document", "Tax Document", "Medical", "Other"]
+# Document types, grouped for the upload list (Bangladesh + US). The checklist shows the
+# documents the company asks every employee for.
+EMP_DOC_GROUPS = [
+    ("Identity", ["National ID (NID) – Front", "National ID (NID) – Back", "Passport Copy", "Birth Certificate",
+                  "Driver's License", "Social Security Card (SSN)", "Work Authorization / Visa"]),
+    ("Employment", ["CV / Resume", "Appointment Letter", "Employment Contract", "Experience Certificate",
+                    "Offer Letter", "Release / NOC Letter"]),
+    ("Education", ["Educational Certificate / Transcript", "Professional Certification"]),
+    ("Tax & Banking", ["TIN Certificate", "Form W-4", "Form W-9", "Form I-9",
+                       "Bank Proof (Cheque Leaf / Void Check)"]),
+    ("Photo & Signature", ["Profile Photograph", "Digital Signature"]),
+    ("Other", ["Medical / Fitness Certificate", "Police Clearance", "Other Supporting Documents"]),
+]
+EMP_DOC_CATEGORIES = [c for _g, cats in EMP_DOC_GROUPS for c in cats]
+EMP_DOC_REQUIRED = ["Profile Photograph", "Digital Signature", "National ID (NID) – Front",
+                    "National ID (NID) – Back", "TIN Certificate", "Passport Copy", "CV / Resume",
+                    "Appointment Letter", "Employment Contract", "Experience Certificate",
+                    "Other Supporting Documents"]
+EMP_DOC_OPTIONAL = {"Other Supporting Documents"}
+# Categories used before the list above existed
+_EMP_DOC_ALIASES = {"Resume / CV": "CV / Resume", "Contract": "Employment Contract", "Passport": "Passport Copy",
+                    "National ID": "National ID (NID) – Front", "Other": "Other Supporting Documents",
+                    "Certificate": "Experience Certificate", "Bank Document": "Bank Proof (Cheque Leaf / Void Check)",
+                    "Medical": "Medical / Fitness Certificate"}
 _EMP_DOC_MAX_MB = 8
 _EMP_PHOTO_MAX_MB = 5
 
@@ -22277,8 +22325,9 @@ def employee_document_upload(uid):
     filename = os.path.basename(f.filename).replace('"', "").strip()[:150] or "document"
     title = (request.form.get("title") or "").strip()[:150] or filename.rsplit(".", 1)[0]
     category = (request.form.get("category") or "Other").strip()
+    category = _EMP_DOC_ALIASES.get(category, category)
     if category not in EMP_DOC_CATEGORIES:
-        category = "Other"
+        category = "Other Supporting Documents"
     now_iso = datetime.now(timezone.utc).isoformat()
     meta = {
         "title": title, "category": category, "filename": filename,
