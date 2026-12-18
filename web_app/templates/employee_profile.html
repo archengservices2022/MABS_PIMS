@@ -323,6 +323,8 @@
   .ep-layout > div:first-child { display:flex; flex-direction:column; }
   .ep-layout:has(.ep-pane.active[data-pane="personal"]) > div:first-child > .ep-quick,
   .ep-layout:has(.ep-pane.active[data-pane="documents"]) > div:first-child > .ep-quick { flex:1 1 auto; }
+  .ep-layout .ep-pane.active[data-pane="documents"] { flex:1 1 auto; display:flex; flex-direction:column; }
+  .ep-layout .ep-pane[data-pane="documents"] > .ep-section:last-child { flex:1 1 auto; margin-bottom:0; }
 }
 
 /* Signature block */
