@@ -1583,14 +1583,16 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
           </td>
           <td><span class="ep-cat">{{ p.cat }}</span></td>
           <td><div style="font-size:12.5px;">{% if (p.ts|length) >= 8 and p.ts[:8].isdigit() %}{{ ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][(p.ts[4:6]|int) - 1] }} {{ p.ts[6:8]|int }}, {{ p.ts[:4] }}{% else %}—{% endif %}</div><div class="ep-doc-by"><i class="bi bi-person-badge"></i> From profile</div></td>
-          <td class="text-end ep-doc-actions no-print" style="white-space:nowrap;">
-            <a href="{{ p.url }}" target="_blank" title="Open"><i class="bi bi-eye"></i></a>
-            <a href="{{ p.url }}&download=1" title="Download"><i class="bi bi-download"></i></a>
-            {% if can_edit.get('documents') %}
-            {% if p.cat == 'Digital Signature' %}<button type="button" title="Change" onclick="epOpenTab('personal'); epOpenSignPad()"><i class="bi bi-pencil-square"></i></button>
-            {% else %}<button type="button" title="Change" onclick="document.getElementById('epPhotoInput').click()"><i class="bi bi-pencil-square"></i></button>{% endif %}
-            <button type="button" title="Delete" onclick="epDeletePic('{{ 'signature' if p.cat == 'Digital Signature' else 'photo' }}', this)"><i class="bi bi-trash"></i></button>
-            {% endif %}
+          <td class="no-print" style="white-space:nowrap;">
+            <div class="d-flex gap-1 justify-content-end">
+              <a class="btn btn-xs btn-outline-primary" href="{{ p.url }}" target="_blank" title="View"><i class="bi bi-eye"></i></a>
+              <a class="btn btn-xs btn-outline-teal" href="{{ p.url }}&download=1" title="Download"><i class="bi bi-download"></i></a>
+              {% if can_edit.get('documents') %}
+              {% if p.cat == 'Digital Signature' %}<button type="button" class="btn btn-xs btn-outline-secondary" title="Change" onclick="epOpenTab('personal'); epOpenSignPad()"><i class="bi bi-pencil"></i></button>
+              {% else %}<button type="button" class="btn btn-xs btn-outline-secondary" title="Change" onclick="document.getElementById('epPhotoInput').click()"><i class="bi bi-pencil"></i></button>{% endif %}
+              <button type="button" class="btn btn-xs btn-outline-danger" title="Delete" onclick="epDeletePic('{{ 'signature' if p.cat == 'Digital Signature' else 'photo' }}', this)"><i class="bi bi-trash"></i></button>
+              {% endif %}
+            </div>
           </td>
         </tr>
         {% endfor %}
@@ -1609,15 +1611,17 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
           </td>
           <td><span class="ep-cat">{{ d.get('category') or 'Other' }}</span></td>
           <td><div style="font-size:12.5px;"><span class="js-local-date" data-ts="{{ d.get('uploaded_at') }}">{{ (d.get('uploaded_at') or '')[:10] | format_date }}</span></div><div class="ep-doc-by"><i class="bi bi-person"></i> {{ d.get('uploaded_by') or '—' }}</div></td>
-          <td class="text-end ep-doc-actions no-print" style="white-space:nowrap;">
-            <a href="{{ url_for('employee_document_file', uid=uid, doc_id=d.id) }}" target="_blank" title="Open"><i class="bi bi-eye"></i></a>
-            <a href="{{ url_for('employee_document_file', uid=uid, doc_id=d.id) }}?download=1" title="Download"><i class="bi bi-download"></i></a>
-            {% if can_edit.get('documents') and (is_admin or d.get('uploaded_by_uid') == viewer_uid) %}
-            <button type="button" title="Edit" onclick="epEditDoc(this)"><i class="bi bi-pencil-square"></i></button>
-            {% endif %}
-            {% if is_admin or d.get('uploaded_by_uid') == viewer_uid %}
-            <button type="button" title="Delete" onclick="epDeleteDoc('{{ d.id }}', this)"><i class="bi bi-trash"></i></button>
-            {% endif %}
+          <td class="no-print" style="white-space:nowrap;">
+            <div class="d-flex gap-1 justify-content-end">
+              <a class="btn btn-xs btn-outline-primary" href="{{ url_for('employee_document_file', uid=uid, doc_id=d.id) }}" target="_blank" title="View"><i class="bi bi-eye"></i></a>
+              <a class="btn btn-xs btn-outline-teal" href="{{ url_for('employee_document_file', uid=uid, doc_id=d.id) }}?download=1" title="Download"><i class="bi bi-download"></i></a>
+              {% if can_edit.get('documents') and (is_admin or d.get('uploaded_by_uid') == viewer_uid) %}
+              <button type="button" class="btn btn-xs btn-outline-secondary" title="Edit" onclick="epEditDoc(this)"><i class="bi bi-pencil"></i></button>
+              {% endif %}
+              {% if is_admin or d.get('uploaded_by_uid') == viewer_uid %}
+              <button type="button" class="btn btn-xs btn-outline-danger" title="Delete" onclick="epDeleteDoc('{{ d.id }}', this)"><i class="bi bi-trash"></i></button>
+              {% endif %}
+            </div>
           </td>
         </tr>
         {% endfor %}
