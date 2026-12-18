@@ -22040,13 +22040,24 @@ def employee_details_save(uid, section):
         return jsonify({"error": "Could not save. Please try again."}), 500
     if rename_from and rename_to:
         cur_email = (fb_get(f"/users/{uid}") or {}).get("email", "")
-        _backfill_salary_emails(rename_from, rename_to, cur_email)
-        _sync_user_display_name(rename_from, rename_to, cur_email)
-        cache_bust("all_users")
+
+        def _rename_sync(old=rename_from, new=rename_to, email=cur_email):
+            # Walks every timesheet/expense/salary record, so it runs after the
+            # response instead of making the user wait on Save.
+            try:
+                _backfill_salary_emails(old, new, email)
+                _sync_user_display_name(old, new, email)
+            except Exception:
+                log.exception("Name sync %r -> %r failed", old, new)
+            finally:
+                cache_bust("all_users")
+        threading.Thread(target=_rename_sync, daemon=True).start()
         if session.get("user_uid", "") == uid:
             session["user_name"] = rename_to
             session.modified = True
-    return jsonify({"ok": True})
+    return jsonify({"ok": True, "values": {**{k.split("/", 1)[1]: v for k, v in detail_updates.items() if "/" in k},
+                                            **{k: v for k, v in user_updates.items() if k != "updated_at"},
+                                            **({"full_name": rename_to} if rename_to else {})}})
 
 
 @app.route("/employee_profile/<uid>/photo", methods=["GET"])

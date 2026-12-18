@@ -221,12 +221,14 @@
   {% set v = fval(sec, key) %}
   <div class="ep-row">
     <span class="lbl">{{ label }}</span><span class="sep">:</span>
-    {% if not v %}<span class="val empty">—</span>
-    {% elif ftype == 'date' %}<span class="val">{{ v | format_date }}</span>
-    {% elif ftype == 'email' %}<span class="val"><a href="mailto:{{ v }}" style="color:#0f172a;">{{ v }}</a></span>
-    {% elif ftype == 'tel' %}<span class="val"><a href="tel:{{ v }}" style="color:#0f172a;text-decoration:none;">{{ v }}</a></span>
-    {% elif key == 'account_number' %}<span class="val"><span class="ep-masked" data-full="{{ v }}">•••• {{ v[-4:] }}</span><button type="button" class="ep-mask-btn no-print" onclick="epToggleMask(this)" title="Show / hide"><i class="bi bi-eye"></i></button></span>
-    {% else %}<span class="val">{{ v }}</span>{% endif %}
+    <span class="val{{ ' empty' if not v }}" data-key="{{ key }}" data-type="{{ 'account' if key == 'account_number' else ftype }}">
+    {%- if not v %}—
+    {%- elif ftype == 'date' %}{{ v | format_date }}
+    {%- elif ftype == 'email' %}<a href="mailto:{{ v }}" style="color:#0f172a;">{{ v }}</a>
+    {%- elif ftype == 'tel' %}<a href="tel:{{ v }}" style="color:#0f172a;">{{ v }}</a>
+    {%- elif key == 'account_number' %}<span class="ep-masked" data-full="{{ v }}">•••• {{ v[-4:] }}</span><button type="button" class="ep-mask-btn no-print" onclick="epToggleMask(this)" title="Show / hide"><i class="bi bi-eye"></i></button>
+    {%- else %}{{ v }}{% endif -%}
+    </span>
   </div>
   {% endfor %}
 {%- endmacro %}
@@ -329,7 +331,7 @@
 <div class="ep-crumb no-print">
   <a href="{{ url_for('dashboard') }}">Home</a><i class="bi bi-chevron-right"></i>
   <a href="{{ url_for('employees') }}#tab-team">Employees</a><i class="bi bi-chevron-right"></i>
-  <span>{{ name or 'Employee Profile' }}</span>
+  <span data-bind="full_name">{{ name or 'Employee Profile' }}</span>
 </div>
 
 <div class="ep-layout">
@@ -350,10 +352,10 @@
         <input type="file" id="epPhotoInput" accept="image/*" hidden onchange="epUploadPhoto(this)">
         {% endif %}
       </div>
-      <div class="ep-name">{{ name or '—' }}</div>
-      {% if emp_id %}<div class="ep-empid">{{ emp_id }}</div>{% endif %}
-      <div class="ep-desig">{{ title or role|capitalize or '—' }}</div>
-      {% if dept %}<div class="ep-dept">{{ dept }}</div>{% endif %}
+      <div class="ep-name" data-bind="full_name">{{ name or '—' }}</div>
+      <div class="ep-empid" data-bind="emp_id">{{ emp_id }}</div>
+      <div class="ep-desig" data-bind="title">{{ title or role|capitalize or '—' }}</div>
+      <div class="ep-dept" data-bind="department">{{ dept }}</div>
       {% if can_edit.get('personal') %}
       <button type="button" class="btn-ep no-print" onclick="epOpenTab('personal', true)"><i class="bi bi-pencil-fill"></i> Edit Profile</button>
       {% endif %}
@@ -365,8 +367,8 @@
         <div class="ep-qrow"><span class="k">Joining Date</span><span class="v">{{ (joined_date | format_date) if joined_date else '—' }}</span></div>
         {% if tenure_label %}<div class="ep-qrow"><span class="k">Tenure</span><span class="v">{{ tenure_label }}</span></div>{% endif %}
         <div class="ep-qrow"><span class="k">Email</span><span class="v">{% if email %}<a href="mailto:{{ email }}" style="color:#0f172a;">{{ email }}</a>{% else %}—{% endif %}</span></div>
-        <div class="ep-qrow"><span class="k">Phone</span><span class="v">{{ phone or '—' }}</span></div>
-        <div class="ep-qrow"><span class="k">Type</span><span class="v">{{ _empd.get('employment_type') or '—' }}</span></div>
+        <div class="ep-qrow"><span class="k">Phone</span><span class="v" data-bind="phone">{{ phone or '—' }}</span></div>
+        <div class="ep-qrow"><span class="k">Type</span><span class="v" data-bind="employment_type">{{ _empd.get('employment_type') or '—' }}</span></div>
         {% if account_created %}<div class="ep-qrow"><span class="k">Profile Created</span><span class="v js-local-date" data-ts="{{ account_created_ts }}">{{ account_created | format_date }}</span></div>{% endif %}
         {% if terminated_at %}<div class="ep-qrow"><span class="k" style="color:#b91c1c;">Terminated</span><span class="v">{{ terminated_at | format_date }}{% if termination_reason %} · {{ termination_reason }}{% endif %}</span></div>{% endif %}
         <div class="ep-quick-actions no-print">
@@ -407,7 +409,7 @@
         <div class="ep-sec-body">
           <div class="ep-view">
             <div class="ep-grid">
-              <div class="ep-row"><span class="lbl">Full Name</span><span class="sep">:</span><span class="val">{{ name or '—' }}</span></div>
+              <div class="ep-row"><span class="lbl">Full Name</span><span class="sep">:</span><span class="val" data-key="full_name">{{ name or '—' }}</span></div>
               {{ view_rows('personal', detail_sections['personal']) }}
             </div>
           </div>
@@ -475,11 +477,11 @@
             <button type="button" class="ep-edit-btn no-print" onclick="epOpenTab('employment')">View <i class="bi bi-arrow-right"></i></button>
           </div>
           <div class="ep-sec-body">
-            <div class="ep-row"><span class="lbl">Designation</span><span class="sep">:</span><span class="val">{{ title or '—' }}</span></div>
-            <div class="ep-row"><span class="lbl">Department</span><span class="sep">:</span><span class="val">{{ dept or '—' }}</span></div>
-            <div class="ep-row"><span class="lbl">Reporting Manager</span><span class="sep">:</span><span class="val">{{ _empd.get('reporting_manager') or '—' }}</span></div>
+            <div class="ep-row"><span class="lbl">Designation</span><span class="sep">:</span><span class="val" data-bind="title">{{ title or '—' }}</span></div>
+            <div class="ep-row"><span class="lbl">Department</span><span class="sep">:</span><span class="val" data-bind="department">{{ dept or '—' }}</span></div>
+            <div class="ep-row"><span class="lbl">Reporting Manager</span><span class="sep">:</span><span class="val" data-bind="reporting_manager">{{ _empd.get('reporting_manager') or '—' }}</span></div>
             <div class="ep-row"><span class="lbl">Joining Date</span><span class="sep">:</span><span class="val">{{ (joined_date | format_date) if joined_date else '—' }}</span></div>
-            <div class="ep-row"><span class="lbl">Employment Type</span><span class="sep">:</span><span class="val">{{ _empd.get('employment_type') or '—' }}</span></div>
+            <div class="ep-row"><span class="lbl">Employment Type</span><span class="sep">:</span><span class="val" data-bind="employment_type">{{ _empd.get('employment_type') or '—' }}</span></div>
             <div class="ep-row"><span class="lbl">Status</span><span class="sep">:</span><span class="val">{{ _status }}</span></div>
           </div>
         </div>
@@ -490,12 +492,12 @@
             <button type="button" class="ep-edit-btn no-print" onclick="epOpenTab('family')">View <i class="bi bi-arrow-right"></i></button>
           </div>
           <div class="ep-sec-body">
-            <div class="ep-row"><span class="lbl">Father's Name</span><span class="sep">:</span><span class="val">{{ _fam.get('father_name') or '—' }}</span></div>
-            <div class="ep-row"><span class="lbl">Mother's Name</span><span class="sep">:</span><span class="val">{{ _fam.get('mother_name') or '—' }}</span></div>
-            <div class="ep-row"><span class="lbl">Spouse Name</span><span class="sep">:</span><span class="val">{{ _fam.get('spouse_name') or '—' }}</span></div>
-            <div class="ep-row"><span class="lbl">Children</span><span class="sep">:</span><span class="val">{{ _fam.get('children') or '—' }}</span></div>
+            <div class="ep-row"><span class="lbl">Father's Name</span><span class="sep">:</span><span class="val" data-bind="father_name">{{ _fam.get('father_name') or '—' }}</span></div>
+            <div class="ep-row"><span class="lbl">Mother's Name</span><span class="sep">:</span><span class="val" data-bind="mother_name">{{ _fam.get('mother_name') or '—' }}</span></div>
+            <div class="ep-row"><span class="lbl">Spouse Name</span><span class="sep">:</span><span class="val" data-bind="spouse_name">{{ _fam.get('spouse_name') or '—' }}</span></div>
+            <div class="ep-row"><span class="lbl">Children</span><span class="sep">:</span><span class="val" data-bind="children">{{ _fam.get('children') or '—' }}</span></div>
             <div class="ep-row"><span class="lbl">Emergency Contact</span><span class="sep">:</span><span class="val">{{ _fam.get('emergency_name') or '—' }}{% if _fam.get('emergency_relation') %} ({{ _fam.get('emergency_relation') }}){% endif %}</span></div>
-            <div class="ep-row"><span class="lbl">Phone</span><span class="sep">:</span><span class="val">{{ _fam.get('emergency_phone') or '—' }}</span></div>
+            <div class="ep-row"><span class="lbl">Phone</span><span class="sep">:</span><span class="val" data-bind="emergency_phone">{{ _fam.get('emergency_phone') or '—' }}</span></div>
           </div>
         </div>
       </div>
@@ -1114,11 +1116,47 @@
     form.querySelectorAll('[name]').forEach(function (el) { data[el.name] = el.value; });
     busy(form, true); setMsg(form, '');
     post(BASE + '/details/' + section, data).then(function (d) {
-      if (d && d.ok) { setMsg(form, 'Saved', true); reloadOn(currentTab()); }
-      else { busy(form, false); setMsg(form, (d && d.error) || 'Could not save.'); }
+      busy(form, false);
+      if (d && d.ok) {
+        var vals = d.values || data, sec = sectionOf(form);
+        Object.keys(vals).forEach(function (k) {
+          sec.querySelectorAll('.ep-view [data-key="' + k + '"]').forEach(function (el) { paint(el, vals[k], el.dataset.type); });
+          document.querySelectorAll('[data-bind="' + k + '"]').forEach(function (el) { el.textContent = vals[k] || (el.matches('.ep-empid, .ep-dept') ? '' : '—'); });
+        });
+        // keep the form's "reset" state in sync so Cancel next time restores the saved values
+        form.querySelectorAll('[name]').forEach(function (el) {
+          if (el.tagName === 'SELECT') el.querySelectorAll('option').forEach(function (o) { o.defaultSelected = o.selected; });
+          else el.defaultValue = el.value;
+        });
+        sec.classList.remove('editing');
+        toast('Saved');
+      } else setMsg(form, (d && d.error) || 'Could not save.');
     }).catch(function () { busy(form, false); setMsg(form, 'Network error. Please try again.'); });
     return false;
   };
+
+  function esc(v) { return String(v).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function fmtDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ''); return m ? m[2] + '-' + m[3] + '-' + m[1] : v; }
+  function paint(el, v, type) {
+    el.classList.toggle('empty', !v);
+    if (!v) { el.textContent = '—'; return; }
+    if (type === 'date') el.textContent = fmtDate(v);
+    else if (type === 'email') el.innerHTML = '<a href="mailto:' + esc(v) + '" style="color:#0f172a;">' + esc(v) + '</a>';
+    else if (type === 'tel') el.innerHTML = '<a href="tel:' + esc(v) + '" style="color:#0f172a;">' + esc(v) + '</a>';
+    else if (type === 'account') el.innerHTML = '<span class="ep-masked" data-full="' + esc(v) + '">•••• ' + esc(v.slice(-4)) + '</span><button type="button" class="ep-mask-btn no-print" onclick="epToggleMask(this)" title="Show / hide"><i class="bi bi-eye"></i></button>';
+    else el.textContent = v;
+  }
+  function toast(text) {
+    var t = document.getElementById('epToast');
+    if (!t) {
+      t = document.createElement('div'); t.id = 'epToast';
+      t.style.cssText = 'position:fixed;right:24px;bottom:24px;z-index:3000;background:#15803d;color:#fff;padding:10px 18px;border-radius:10px;font-size:13.5px;font-weight:600;box-shadow:0 8px 24px rgba(15,23,42,.18);transition:opacity .25s;display:flex;gap:8px;align-items:center;';
+      document.body.appendChild(t);
+    }
+    t.innerHTML = '<i class="bi bi-check-circle-fill"></i> ' + esc(text);
+    t.style.opacity = '1'; clearTimeout(t._h);
+    t._h = setTimeout(function () { t.style.opacity = '0'; }, 2200);
+  }
 
   window.epAddRow = function (btn) {
     var form = btn.closest('form');
@@ -1135,8 +1173,23 @@
     });
     busy(form, true); setMsg(form, '');
     post(BASE + '/details/' + section, { items: items }).then(function (d) {
-      if (d && d.ok) { setMsg(form, 'Saved', true); reloadOn(currentTab()); }
-      else { busy(form, false); setMsg(form, (d && d.error) || 'Could not save.'); }
+      busy(form, false);
+      if (!(d && d.ok)) { setMsg(form, (d && d.error) || 'Could not save.'); return; }
+      var sec = sectionOf(form), cols = [];
+      sec.querySelectorAll('.ep-view thead th').forEach(function (th, i) { cols.push(i); });
+      var keys = Array.prototype.map.call(form.querySelectorAll('template.ep-lrow-tpl')[0].content.querySelectorAll('[data-col]'), function (el) { return el.dataset.col; });
+      var kept = items.filter(function (r) { return keys.some(function (k) { return (r[k] || '').trim(); }); });
+      var body = sec.querySelector('.ep-view tbody');
+      body.innerHTML = kept.length ? kept.map(function (r) {
+        return '<tr>' + keys.map(function (k) { var v = (r[k] || '').trim(); return '<td>' + (v ? esc(/_date$/.test(k) ? fmtDate(v) : v) : '—') + '</td>'; }).join('') + '</tr>';
+      }).join('') : '<tr><td class="empty" colspan="' + keys.length + '">Nothing added yet.</td></tr>';
+      form.querySelectorAll('.ep-lrows tr').forEach(function (tr) {
+        var empty = !Array.prototype.some.call(tr.querySelectorAll('[data-col]'), function (el) { return el.value.trim(); });
+        if (empty) tr.remove(); else tr.querySelectorAll('[data-col]').forEach(function (el) { el.defaultValue = el.value; });
+      });
+      var eb = sec.querySelector('.ep-edit-btn'); if (eb) eb.innerHTML = '<i class="bi bi-pencil-square"></i> ' + (kept.length ? 'Edit' : 'Add');
+      sec.classList.remove('editing');
+      toast('Saved');
     }).catch(function () { busy(form, false); setMsg(form, 'Network error. Please try again.'); });
     return false;
   };
@@ -1153,7 +1206,14 @@
     var btn = document.querySelector('.ep-photo-btn');
     if (btn) btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
     post(BASE + '/photo', fd, true).then(function (d) {
-      if (d && d.ok) location.reload();
+      if (d && d.ok) {
+        var wrap = document.querySelector('.ep-photo-wrap'), img = wrap.querySelector('img');
+        if (!img) { img = document.createElement('img'); img.alt = ''; var ini = wrap.querySelector('.ep-initials'); wrap.replaceChild(img, ini); }
+        img.src = {{ url_for('employee_photo', uid=uid) | tojson }} + '?v=' + Date.now();
+        if (btn) btn.innerHTML = '<i class="bi bi-camera-fill"></i>';
+        if (!wrap.querySelector('.ep-photo-del')) { var del = document.createElement('button'); del.type = 'button'; del.className = 'ep-photo-del no-print'; del.textContent = 'Remove'; del.onclick = epDeletePhoto; wrap.appendChild(del); }
+        toast('Photo updated');
+      }
       else { alert((d && d.error) || 'Could not upload the photo.'); if (btn) btn.innerHTML = '<i class="bi bi-camera-fill"></i>'; }
     }).catch(function () { alert('Network error. Please try again.'); });
     input.value = '';
@@ -1161,7 +1221,12 @@
   window.epDeletePhoto = function () {
     if (!confirm('Remove this profile photo?')) return;
     post(BASE + '/photo/delete', {}).then(function (d) {
-      if (d && d.ok) location.reload(); else alert((d && d.error) || 'Could not remove the photo.');
+      if (d && d.ok) {
+        var wrap = document.querySelector('.ep-photo-wrap'), img = wrap.querySelector('img'), del = wrap.querySelector('.ep-photo-del');
+        if (img) { var ini = document.createElement('div'); ini.className = 'ep-initials'; ini.textContent = {{ ((name or 'U')[0]|upper) | tojson }}; wrap.replaceChild(ini, img); }
+        if (del) del.remove();
+        toast('Photo removed');
+      } else alert((d && d.error) || 'Could not remove the photo.');
     });
   };
 
