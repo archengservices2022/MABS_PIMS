@@ -80,9 +80,9 @@
       <thead>
         <tr>
           <th>Period</th>
-          <th class="text-end">Total Hours</th>
+          <th class="text-center">Total Hours</th>
           <th>Status</th>
-          <th>Submitted At</th>
+          <th class="text-center">Submitted At</th>
         </tr>
       </thead>
       <tbody>
@@ -105,7 +105,7 @@
         {% endif %}
         <tr>
           <td><strong>{{ '{:02d}-{:02d}-{:04d}'.format(month, day, year) }} — {{ '{:02d}-{:02d}-{:04d}'.format(we[5:7]|int, we[8:10]|int, we[:4]|int) if ws else we }}</strong></td>
-          <td class="text-end">{{ '{:,.1f}'.format(ts.get('total_hours', 0)|float) }} hrs</td>
+          <td class="text-center">{{ '{:,.1f}'.format(ts.get('total_hours', 0)|float) }} hrs</td>
           <td>
             {% set status = ts.get('status', 'Pending')|lower %}
             {% if status == 'approved' %}
@@ -122,7 +122,7 @@
             <span class="badge">{{ ts.get('status', 'Pending') }}</span>
             {% endif %}
           </td>
-          <td class="text-muted small">{{ (ts.get('submitted_at', '') or ts.get('created_at', '')[:10] or '—') | format_date }}</td>
+          <td class="text-muted small text-center">{{ (ts.get('submitted_at', '') or ts.get('created_at', '')[:10] or '—') | format_date }}</td>
         </tr>
         {% endfor %}
       </tbody>
