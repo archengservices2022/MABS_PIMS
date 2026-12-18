@@ -22823,7 +22823,7 @@ def employee_profile_pdf(uid):
                     line.append(Paragraph(esc(c), sty))
             body.append(line)
         cmds = [
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8F0FA")),
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#DDF1EF")),   # table head: light teal
             ("LINEBELOW", (0, 0), (-1, 0), 1, G_MID),
             ("ROWBACKGROUNDS", (0, 1), (-1, len(rows)), [colors.white, ZEBRA]),
             ("LINEBELOW", (0, 1), (-1, -1), 0.4, LINE),
@@ -23095,7 +23095,7 @@ def employee_profile_pdf(uid):
                                           ps("resp", fontSize=8, leading=10.5)), "", "", "", ""])
                 spans.append(len(out) - 1)
         t2 = Table(out, colWidths=[w * CW / tw for w in widths], repeatRows=1)
-        cmds = [("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8F0FA")), ("LINEBELOW", (0, 0), (-1, 0), 1, G_MID),
+        cmds = [("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#DDF1EF")), ("LINEBELOW", (0, 0), (-1, 0), 1, G_MID),
                 ("BOX", (0, 0), (-1, -1), 0.6, LINE), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
                 ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
                 ("LEFTPADDING", (0, 0), (-1, -1), 6), ("RIGHTPADDING", (0, 0), (-1, -1), 6)]
