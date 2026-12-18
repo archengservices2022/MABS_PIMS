@@ -423,17 +423,6 @@
 .ep-combo-list li { padding:6px 12px; font-size:13.5px; color:#0f172a; cursor:pointer; line-height:1.35; }
 .ep-combo-list li:hover { background:#f1f5f9; }
 .ep-combo-list li.active { background:#1967d2; color:#fff; }
-
-/* Employment tab: cards stretch to end level with Quick Info */
-@media (min-width:1101px){
-  .ep-layout .ep-pane.active[data-pane="employment"] { flex:1 1 auto; display:flex; flex-direction:column; }
-  .ep-layout .ep-pane[data-pane="employment"] > .ep-section { flex:1 1 auto; display:flex; flex-direction:column; }
-  .ep-layout .ep-pane[data-pane="employment"] > .ep-section:last-child { margin-bottom:0; }
-  .ep-layout .ep-pane[data-pane="employment"] > .ep-section > .ep-sec-body { flex:1 1 auto; display:flex; flex-direction:column; }
-  .ep-layout .ep-pane[data-pane="employment"] > .ep-section:not(.editing) .ep-view { flex:1 1 auto; display:flex; }
-  .ep-layout .ep-pane[data-pane="employment"] .ep-sec-body > .ep-grid,
-  .ep-layout .ep-pane[data-pane="employment"] .ep-view > .ep-grid { flex:1 1 auto; align-content:space-evenly; }
-}
 </style>
 
 {# ── helpers ─────────────────────────────────────────────────────────────── #}
