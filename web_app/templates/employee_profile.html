@@ -487,6 +487,30 @@
 .ep-doc-thumb img { width:100%; height:100%; object-fit:cover; }
 .ep-doc-thumb.sig { background:#fff; }
 .ep-doc-thumb.sig img { object-fit:contain; padding:2px; }
+
+/* Styled confirm / alert dialogs */
+.ep-dlg-back { position:fixed; inset:0; z-index:2000; background:rgba(15,23,42,.45); display:flex; align-items:center; justify-content:center; padding:16px; opacity:0; transition:opacity .15s; }
+.ep-dlg-back.show { opacity:1; }
+.ep-dlg { width:100%; max-width:440px; background:#fff; border-radius:16px; overflow:hidden; box-shadow:0 24px 60px rgba(15,23,42,.28); transform:translateY(8px) scale(.98); transition:transform .15s; }
+.ep-dlg-back.show .ep-dlg { transform:none; }
+.ep-dlg-head { display:flex; align-items:center; gap:10px; padding:16px 22px; color:#fff; font-size:17px; font-weight:700; }
+.ep-dlg-head i { font-size:20px; }
+.ep-dlg.green .ep-dlg-head { background:#15803d; }
+.ep-dlg.red .ep-dlg-head { background:#dc2626; }
+.ep-dlg-body { padding:20px 22px 18px; }
+.ep-dlg-msg { font-size:14.5px; color:#334155; line-height:1.5; }
+.ep-dlg-box { margin-top:14px; padding:11px 14px; border-radius:10px; font-size:13.5px; font-weight:600; word-break:break-word; }
+.ep-dlg.green .ep-dlg-box { background:#f0fdf4; border:1px solid #bbf7d0; color:#166534; }
+.ep-dlg.red .ep-dlg-box { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; }
+.ep-dlg-foot { display:flex; justify-content:flex-end; gap:10px; padding:14px 22px; border-top:1px solid #eef2f6; }
+.ep-dlg-foot button { border-radius:10px; padding:9px 20px; font-size:14px; font-weight:600; border:1px solid transparent; display:inline-flex; align-items:center; gap:7px; cursor:pointer; }
+.ep-dlg-cancel { background:#f8fafc; border-color:#e2e8f0 !important; color:#475569; }
+.ep-dlg-cancel:hover { background:#f1f5f9; }
+.ep-dlg.green .ep-dlg-ok { background:#15803d; color:#fff; }
+.ep-dlg.green .ep-dlg-ok:hover { background:#166534; }
+.ep-dlg.red .ep-dlg-ok { background:#dc2626; color:#fff; }
+.ep-dlg.red .ep-dlg-ok:hover { background:#b91c1c; }
+.ep-dlg-foot button:focus-visible { outline:3px solid rgba(21,128,61,.3); outline-offset:1px; }
 </style>
 
 {# ── helpers ─────────────────────────────────────────────────────────────── #}
@@ -1544,6 +1568,54 @@
 {% endif %}
 
 <script>
+/* Styled confirm / alert dialogs for this page (replace the browser's plain pop-ups) */
+(function () {
+  function build(o, withCancel) {
+    return new Promise(function (resolve) {
+      var tone = o.tone || 'green';
+      var wrap = document.createElement('div');
+      wrap.className = 'ep-dlg-back';
+      wrap.innerHTML =
+        '<div class="ep-dlg ' + tone + '" role="dialog" aria-modal="true">' +
+          '<div class="ep-dlg-head"><i class="bi ' + (o.icon || 'bi-check-circle-fill') + '"></i><span></span></div>' +
+          '<div class="ep-dlg-body"><div class="ep-dlg-msg"></div>' + (o.detail ? '<div class="ep-dlg-box"></div>' : '') + '</div>' +
+          '<div class="ep-dlg-foot">' +
+            (withCancel ? '<button type="button" class="ep-dlg-cancel">' + (o.cancelText || 'Cancel') + '</button>' : '') +
+            '<button type="button" class="ep-dlg-ok"><i class="bi ' + (o.okIcon || 'bi-check-lg') + '"></i> <span></span></button>' +
+          '</div>' +
+        '</div>';
+      wrap.querySelector('.ep-dlg-head span').textContent = o.title || 'Please confirm';
+      wrap.querySelector('.ep-dlg-msg').textContent = o.message || '';
+      if (o.detail) wrap.querySelector('.ep-dlg-box').textContent = o.detail;
+      wrap.querySelector('.ep-dlg-ok span').textContent = o.okText || 'OK';
+      document.body.appendChild(wrap);
+      requestAnimationFrame(function () { wrap.classList.add('show'); });
+      var ok = wrap.querySelector('.ep-dlg-ok'), cancel = wrap.querySelector('.ep-dlg-cancel');
+      function close(v) {
+        document.removeEventListener('keydown', key, true);
+        wrap.classList.remove('show');
+        setTimeout(function () { wrap.remove(); }, 150);
+        resolve(v);
+      }
+      function key(e) {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(false); }
+        else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); close(true); }
+      }
+      document.addEventListener('keydown', key, true);
+      ok.addEventListener('click', function () { close(true); });
+      if (cancel) cancel.addEventListener('click', function () { close(false); });
+      wrap.addEventListener('mousedown', function (e) { if (e.target === wrap) close(false); });
+      setTimeout(function () { (cancel || ok).focus(); }, 30);
+    });
+  }
+  window.epConfirm = function (o) { return build(o || {}, true); };
+  window.epAlert = function (message, title) {
+    return build({ title: title || 'Something went wrong', message: message, tone: 'red',
+                   icon: 'bi-exclamation-circle-fill', okText: 'OK', okIcon: 'bi-check-lg' }, false);
+  };
+})();
+</script>
+<script>
 (function () {
   var UID = {{ uid | tojson }};
   var BASE = {{ url_for('employee_profile', uid=uid) | tojson }};
@@ -1848,19 +1920,22 @@
         if (!wrap.querySelector('.ep-photo-del')) { var del = document.createElement('button'); del.type = 'button'; del.className = 'ep-photo-del no-print'; del.title = 'Remove photo'; del.innerHTML = '<i class="bi bi-trash3"></i>'; del.onclick = epDeletePhoto; wrap.appendChild(del); }
         toast('Photo updated');
       }
-      else { alert((d && d.error) || 'Could not upload the photo.'); if (btn) btn.innerHTML = '<i class="bi bi-camera-fill"></i>'; }
-    }).catch(function () { alert('Network error. Please try again.'); });
+      else { epAlert((d && d.error) || 'Could not upload the photo.'); if (btn) btn.innerHTML = '<i class="bi bi-camera-fill"></i>'; }
+    }).catch(function () { epAlert('Network error. Please try again.'); });
     input.value = '';
   };
   window.epDeletePhoto = function () {
-    if (!confirm('Remove this profile photo?')) return;
-    post(BASE + '/photo/delete', {}).then(function (d) {
-      if (d && d.ok) {
-        var wrap = document.querySelector('.ep-photo-wrap'), img = wrap.querySelector('img'), del = wrap.querySelector('.ep-photo-del');
-        if (img) { var ini = document.createElement('div'); ini.className = 'ep-initials'; ini.textContent = {{ ((name or 'U')[0]|upper) | tojson }}; wrap.replaceChild(ini, img); }
-        if (del) del.remove();
-        toast('Photo removed');
-      } else alert((d && d.error) || 'Could not remove the photo.');
+    epConfirm({ title: 'Remove Profile Photo', message: 'Remove this employee\'s profile photo?', tone: 'red',
+                icon: 'bi-trash3-fill', okText: 'Yes, Remove', okIcon: 'bi-trash3' }).then(function (yes) {
+      if (!yes) return;
+      post(BASE + '/photo/delete', {}).then(function (d) {
+        if (d && d.ok) {
+          var wrap = document.querySelector('.ep-photo-wrap'), img = wrap.querySelector('img'), del = wrap.querySelector('.ep-photo-del');
+          if (img) { var ini = document.createElement('div'); ini.className = 'ep-initials'; ini.textContent = {{ ((name or 'U')[0]|upper) | tojson }}; wrap.replaceChild(ini, img); }
+          if (del) del.remove();
+          toast('Photo removed');
+        } else epAlert((d && d.error) || 'Could not remove the photo.');
+      });
     });
   };
 
@@ -1880,10 +1955,14 @@
     return false;
   };
   window.epDeleteDoc = function (id, btn) {
-    if (!confirm('Delete this document? This cannot be undone.')) return;
-    btn.disabled = true;
-    post(BASE + '/documents/' + id + '/delete', {}).then(function (d) {
-      if (d && d.ok) reloadOn('documents'); else { btn.disabled = false; alert((d && d.error) || 'Could not delete.'); }
+    var tr = btn.closest('tr'), name = tr ? (tr.dataset.title || tr.dataset.file || '') : '';
+    epConfirm({ title: 'Delete Document', message: 'You are about to delete this document. This cannot be undone.',
+                detail: name, tone: 'red', icon: 'bi-trash3-fill', okText: 'Yes, Delete', okIcon: 'bi-trash3' }).then(function (yes) {
+      if (!yes) return;
+      btn.disabled = true;
+      post(BASE + '/documents/' + id + '/delete', {}).then(function (d) {
+        if (d && d.ok) reloadOn('documents'); else { btn.disabled = false; epAlert((d && d.error) || 'Could not delete.'); }
+      });
     });
   };
   window.epEditDoc = function (btn) {
@@ -1964,21 +2043,29 @@
     var fd = new FormData(); fd.append('signature', file, file.name || 'signature.png');
     post(BASE + '/signature', fd, true).then(function (d) {
       if (d && d.ok) { showSign(true); toast('Signature saved'); if (done) done(true); }
-      else { if (done) done(false, (d && d.error)); else alert((d && d.error) || 'Could not save the signature.'); }
-    }).catch(function () { if (done) done(false, 'Network error. Please try again.'); else alert('Network error. Please try again.'); });
+      else { if (done) done(false, (d && d.error)); else epAlert((d && d.error) || 'Could not save the signature.'); }
+    }).catch(function () { if (done) done(false, 'Network error. Please try again.'); else epAlert('Network error. Please try again.'); });
   };
   window.epDeletePic = function (kind, btn) {
-    if (!confirm(kind === 'photo' ? 'Remove this profile photo?' : 'Remove this signature?')) return;
-    btn.disabled = true;
-    post(BASE + '/' + kind + '/delete', {}).then(function (d) {
-      if (d && d.ok) reloadOn('documents');
-      else { btn.disabled = false; alert((d && d.error) || 'Could not remove it.'); }
+    var photo = kind === 'photo';
+    epConfirm({ title: photo ? 'Remove Profile Photo' : 'Remove Digital Signature',
+                message: photo ? 'Remove this employee\'s profile photo?' : 'Remove this employee\'s digital signature?',
+                tone: 'red', icon: 'bi-trash3-fill', okText: 'Yes, Remove', okIcon: 'bi-trash3' }).then(function (yes) {
+      if (!yes) return;
+      btn.disabled = true;
+      post(BASE + '/' + kind + '/delete', {}).then(function (d) {
+        if (d && d.ok) reloadOn('documents');
+        else { btn.disabled = false; epAlert((d && d.error) || 'Could not remove it.'); }
+      });
     });
   };
   window.epDeleteSign = function () {
-    if (!confirm('Remove this signature?')) return;
-    post(BASE + '/signature/delete', {}).then(function (d) {
-      if (d && d.ok) { showSign(false); toast('Signature removed'); } else alert((d && d.error) || 'Could not remove the signature.');
+    epConfirm({ title: 'Remove Digital Signature', message: 'Remove this employee\'s digital signature?', tone: 'red',
+                icon: 'bi-trash3-fill', okText: 'Yes, Remove', okIcon: 'bi-trash3' }).then(function (yes) {
+      if (!yes) return;
+      post(BASE + '/signature/delete', {}).then(function (d) {
+        if (d && d.ok) { showSign(false); toast('Signature removed'); } else epAlert((d && d.error) || 'Could not remove the signature.');
+      });
     });
   };
   var pad = document.getElementById('epSignPad'), pctx, drawing = false, inked = false, last = null;
@@ -2096,7 +2183,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const date   = document.getElementById('terminateDate').value;
     const reason = document.getElementById('terminateReason').value;
     const notes  = document.getElementById('terminateNotes').value;
-    if (!date || !reason) { alert('Please fill in the Termination Date and Reason.'); return; }
+    if (!date || !reason) { epAlert('Please fill in the Termination Date and Reason.', 'Missing Details'); return; }
     const btn = document.getElementById('btnTerminateConfirm');
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Processing...';
@@ -2104,18 +2191,21 @@ document.addEventListener('DOMContentLoaded', () => {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({termination_date:date, reason, notes})
     }).then(r=>r.json()).then(d=>{
-      if (d.error) { alert('Error: '+d.error); btn.disabled=false; btn.innerHTML='<i class="bi bi-person-x me-1"></i>Confirm Termination'; return; }
+      if (d.error) { epAlert(d.error); btn.disabled=false; btn.innerHTML='<i class="bi bi-person-x me-1"></i>Confirm Termination'; return; }
       location.reload();
-    }).catch(()=>{ alert('Request failed.'); btn.disabled=false; btn.innerHTML='<i class="bi bi-person-x me-1"></i>Confirm Termination'; });
+    }).catch(()=>{ epAlert('Request failed.'); btn.disabled=false; btn.innerHTML='<i class="bi bi-person-x me-1"></i>Confirm Termination'; });
   });
 });
 
 function reactivateEmployee(uid, name) {
-  if (!confirm(`Reactivate ${name}? This will re-enable their login access.`)) return;
-  fetch(`/api/employee/${uid}/reactivate`, {method:'POST', headers:{'Content-Type':'application/json'}})
-    .then(r=>r.json())
-    .then(d=>{ if (d.error){alert('Error: '+d.error); return;} location.reload(); })
-    .catch(()=>alert('Request failed.'));
+  epConfirm({ title: 'Reactivate Employee', message: `You are about to reactivate ${name}. This will re-enable their login access.`,
+              tone: 'green', icon: 'bi-person-check-fill', okText: 'Yes, Reactivate', okIcon: 'bi-person-check' }).then(yes => {
+    if (!yes) return;
+    fetch(`/api/employee/${uid}/reactivate`, {method:'POST', headers:{'Content-Type':'application/json'}})
+      .then(r=>r.json())
+      .then(d=>{ if (d.error){epAlert(d.error); return;} location.reload(); })
+      .catch(()=>epAlert('Request failed. Please try again.'));
+  });
 }
 </script>
 {% endif %}
