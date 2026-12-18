@@ -665,6 +665,12 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
 
 /* Documents card header: plain white */
 .ep-docs-wide > .ep-sec-head { background:#fff !important; }
+
+/* Documents tab: Quick Info rows spread down to the end of the card */
+@media (min-width:1101px){
+  .ep-layout:has(.ep-pane.active[data-pane="documents"]) .ep-quick { display:flex; flex-direction:column; }
+  .ep-layout:has(.ep-pane.active[data-pane="documents"]) .ep-quick-body { flex:1 1 auto; display:flex; flex-direction:column; justify-content:space-around; }
+}
 </style>
 
 {# ── helpers ─────────────────────────────────────────────────────────────── #}
