@@ -511,6 +511,11 @@
 .ep-dlg.red .ep-dlg-ok { background:#dc2626; color:#fff; }
 .ep-dlg.red .ep-dlg-ok:hover { background:#b91c1c; }
 .ep-dlg-foot button:focus-visible { outline:3px solid rgba(21,128,61,.3); outline-offset:1px; }
+
+/* Overview: cards in the same row are the same height */
+.ep-pane[data-pane="overview"] .row > [class*="col-"] { display:flex; flex-direction:column; }
+.ep-pane[data-pane="overview"] .row > [class*="col-"] > .prof-table-card { flex:1 1 auto; margin-bottom:0; }
+.ep-pane[data-pane="overview"] .d-flex > .prof-table-card { margin-bottom:0; }
 </style>
 
 {# ── helpers ─────────────────────────────────────────────────────────────── #}
