@@ -22898,19 +22898,18 @@ def employee_profile_pdf(uid):
     # ════════════════ Header band ════════════════
     # Drawn straight onto page 1 across the full page width (ignores the side
     # margins); the text inside stays lined up with the content below it.
-    bh = 1.0 * inch
+    bh = 0.82 * inch
+    _navy, _teal, _teal2 = colors.HexColor("#122A52"), colors.HexColor("#0D9488"), colors.HexColor("#0B7A73")
     band = Drawing(PW, bh)
-    band.add(Rect(0, 0, PW, bh, fillColor=G, strokeColor=None))
-    band.add(Polygon([PW * 0.62, 0, PW, 0, PW, bh, PW * 0.48, bh], fillColor=G_MID, strokeColor=None))
-    band.add(Polygon([PW * 0.80, 0, PW, 0, PW, bh, PW * 0.70, bh], fillColor=colors.HexColor("#22C55E"), strokeColor=None))
-    band.add(String(M + 14, bh - 22, (co.get("name") or "").upper(), fontName="Helvetica-Bold", fontSize=8.5,
-                    fillColor=colors.HexColor("#BBF7D0")))
-    band.add(String(M + 14, bh - 46, "EMPLOYEE PROFILE", fontName="Helvetica-Bold", fontSize=20, fillColor=colors.white))
-    band.add(String(M + 14, 13, "Complete employee record including personal, employment, education, and other history.",
-                    fontName="Helvetica", fontSize=8, fillColor=colors.HexColor("#DCFCE7")))
-    band.add(String(PW - M - 14, bh - 34, "Generated on", fontName="Helvetica", fontSize=8, fillColor=colors.white, textAnchor="end"))
-    band.add(String(PW - M - 14, bh - 51, datetime.now(COMPANY_TZ).strftime("%B %d, %Y"), fontName="Helvetica-Bold",
-                    fontSize=11.5, fillColor=colors.white, textAnchor="end"))
+    band.add(Rect(0, 0, PW, bh, fillColor=_navy, strokeColor=None))
+    band.add(Polygon([PW * 0.58, 0, PW, 0, PW, bh, PW * 0.42, bh], fillColor=_teal, strokeColor=None))
+    band.add(Polygon([PW * 0.75, 0, PW, 0, PW, bh, PW * 0.63, bh], fillColor=_teal2, strokeColor=None))
+    band.add(String(M + 12, bh * 0.55, "EMPLOYEE PROFILE", fontName="Helvetica-Bold", fontSize=19, fillColor=colors.white))
+    band.add(String(M + 12, bh * 0.24, "Employee information, compensation, work history and benefits",
+                    fontName="Helvetica", fontSize=9, fillColor=colors.HexColor("#C7D2E5")))
+    band.add(String(PW - M - 16, bh * 0.64, "Generated on", fontName="Helvetica", fontSize=8, fillColor=colors.white, textAnchor="end"))
+    band.add(String(PW - M - 16, bh * 0.36, datetime.now(COMPANY_TZ).strftime("%B %d, %Y"), fontName="Helvetica-Bold",
+                    fontSize=12, fillColor=colors.white, textAnchor="end"))
 
     def _draw_band(canv, _doc):
         from reportlab.graphics import renderPDF
