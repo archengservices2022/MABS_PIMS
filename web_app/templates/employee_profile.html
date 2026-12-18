@@ -917,8 +917,8 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
       <div class="ep-tab" data-tab="education"><i class="bi bi-mortarboard-fill"></i>Education &amp; Experience</div>
       <div class="ep-tab" data-tab="banking"><i class="bi bi-bank"></i>Banking</div>
       {% set _pics = [] %}
-      {% if photo_version %}{% set _ = _pics.append({'cat': 'Profile Photograph', 'title': 'Profile Photograph', 'file': 'profile_photo.jpg', 'url': url_for('employee_photo', uid=uid) ~ '?v=' ~ photo_version, 'ts': photo_version|string}) %}{% endif %}
-      {% if signature_version %}{% set _ = _pics.append({'cat': 'Digital Signature', 'title': 'Digital Signature', 'file': 'digital_signature.png', 'url': url_for('employee_signature', uid=uid) ~ '?v=' ~ signature_version, 'ts': signature_version|string}) %}{% endif %}
+      {% if photo_version %}{% set _ = _pics.append({'cat': 'Profile Photograph', 'title': 'Profile Photograph', 'file': 'profile_photo.jpg', 'url': url_for('employee_photo', uid=uid) ~ '?v=' ~ photo_version, 'ts': photo_version|string, 'by': details.get('photo_by') or ''}) %}{% endif %}
+      {% if signature_version %}{% set _ = _pics.append({'cat': 'Digital Signature', 'title': 'Digital Signature', 'file': 'digital_signature.png', 'url': url_for('employee_signature', uid=uid) ~ '?v=' ~ signature_version, 'ts': signature_version|string, 'by': details.get('signature_by') or ''}) %}{% endif %}
       {% set _ndocs = documents|length + _pics|length %}
       <div class="ep-tab" data-tab="documents"><i class="bi bi-file-earmark-text-fill"></i>Documents{% if _ndocs %} ({{ _ndocs }}){% endif %}</div>
       <div class="ep-tab" data-tab="overview"><i class="bi bi-coin"></i>Work &amp; Pay Overview</div>
@@ -1611,7 +1611,7 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
             </div>
           </td>
           <td><span class="ep-cat">{{ p.cat }}</span></td>
-          <td><div style="font-size:12.5px;">{% if (p.ts|length) >= 8 and p.ts[:8].isdigit() %}{{ ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][(p.ts[4:6]|int) - 1] }} {{ p.ts[6:8]|int }}, {{ p.ts[:4] }}{% else %}—{% endif %}</div><div class="ep-doc-by"><i class="bi bi-person-badge"></i> From profile</div></td>
+          <td><div style="font-size:12.5px;">{% if (p.ts|length) >= 8 and p.ts[:8].isdigit() %}{{ ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][(p.ts[4:6]|int) - 1] }} {{ p.ts[6:8]|int }}, {{ p.ts[:4] }}{% else %}—{% endif %}</div><div class="ep-doc-by"><i class="bi bi-person"></i> {{ p.by or '—' }}</div></td>
           <td class="no-print" style="white-space:nowrap;">
             <div class="d-flex gap-1 justify-content-end">
               <a class="btn btn-xs btn-outline-primary" href="{{ p.url }}" target="_blank" title="View"><i class="bi bi-eye"></i></a>

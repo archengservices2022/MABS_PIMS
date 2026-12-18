@@ -22180,9 +22180,11 @@ def employee_photo_upload(uid):
     except Exception:
         return jsonify({"error": "That image could not be read. Please try a JPG or PNG."}), 400
     ok = fb_update(f"/employee_photos/{uid}", {"data": base64.b64encode(raw).decode("ascii"), "mime": mime,
-                                              "updated_at": datetime.now(timezone.utc).isoformat()})
+                                              "updated_at": datetime.now(timezone.utc).isoformat(),
+                                              "updated_by": session.get("user_name", "")})
     if ok:
-        fb_update(f"/employee_details/{uid}", {"photo_version": datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")})
+        fb_update(f"/employee_details/{uid}", {"photo_version": datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S"),
+                                               "photo_by": session.get("user_name", "")})
     return jsonify({"ok": True}) if ok else (jsonify({"error": "Could not save the photo."}), 500)
 
 
@@ -22248,7 +22250,8 @@ def employee_signature_upload(uid):
                                                   "updated_at": now.isoformat(),
                                                   "updated_by": session.get("user_name", "")})
     if ok:
-        fb_update(f"/employee_details/{uid}", {"signature_version": now.strftime("%Y%m%d%H%M%S")})
+        fb_update(f"/employee_details/{uid}", {"signature_version": now.strftime("%Y%m%d%H%M%S"),
+                                               "signature_by": session.get("user_name", "")})
     return jsonify({"ok": True}) if ok else (jsonify({"error": "Could not save the signature."}), 500)
 
 
@@ -22258,7 +22261,7 @@ def employee_signature_delete(uid):
     if not _emp_details_can_edit(uid, "personal"):
         return jsonify({"error": "You don't have permission to remove this signature."}), 403
     fb_delete(f"/employee_signatures/{uid}")
-    fb_update(f"/employee_details/{uid}", {"signature_version": None})
+    fb_update(f"/employee_details/{uid}", {"signature_version": None, "signature_by": None})
     return jsonify({"ok": True})
 
 
@@ -22268,7 +22271,7 @@ def employee_photo_delete(uid):
     if not _emp_details_can_edit(uid, "personal"):
         return jsonify({"error": "You don't have permission to remove this photo."}), 403
     fb_delete(f"/employee_photos/{uid}")
-    fb_update(f"/employee_details/{uid}", {"photo_version": None})
+    fb_update(f"/employee_details/{uid}", {"photo_version": None, "photo_by": None})
     return jsonify({"ok": True})
 
 
@@ -22414,6 +22417,12 @@ def _emp_profile_extras(data, uid):
     if _old_pm and not (details.get("digital_payment") or {}).get("payment_method"):
         details = dict(details, digital_payment=dict(details.get("digital_payment") or {}, payment_method=_old_pm))
 
+    # Who added the photo / signature (older uploads didn't record it on the details record)
+    if details.get("photo_version") and not details.get("photo_by"):
+        details = dict(details, photo_by=(fb_get(f"/employee_photos/{uid}/updated_by") or data.get("name") or ""))
+    if details.get("signature_version") and not details.get("signature_by"):
+        details = dict(details, signature_by=(fb_get(f"/employee_signatures/{uid}/updated_by") or data.get("name") or ""))
+
     # Show documents saved under the old category names with the new names
     documents = [dict(d, category=_EMP_DOC_ALIASES.get(d.get("category") or "", d.get("category") or ""))
                  for d in documents]
@@ -22511,15 +22520,15 @@ def employee_profile_pdf(uid):
                           PageTemplate(id="later", frames=[Frame(M, BOTTOM, CW, PH - TOP - BOTTOM, id="f2", **_fpad)])])
 
     # ── Palette (matches the web app's green theme) ──
-    G_DARK = colors.HexColor("#142D50")   # navy
-    G = colors.HexColor("#0D8C85")        # teal
-    G_MID = colors.HexColor("#0D8C85")
-    G_SOFT = colors.HexColor("#E8F0FA")   # soft blue
+    G_DARK = colors.HexColor("#142E4D")   # navy
+    G = colors.HexColor("#168D87")        # teal
+    G_MID = colors.HexColor("#168D87")
+    G_SOFT = colors.HexColor("#E7EFFA")   # soft blue
     G_LINE = colors.HexColor("#C9DAF0")
     INK = colors.HexColor("#0F172A")
     MUTED = colors.HexColor("#64748B")
     LINE = colors.HexColor("#E2E8F0")
-    ZEBRA = colors.HexColor("#F8FAFC")
+    ZEBRA = colors.HexColor("#F7F8FA")
 
     def ps(name, **kw):
         base = dict(fontName="Helvetica", fontSize=8.6, leading=11, textColor=INK)
@@ -22601,14 +22610,14 @@ def employee_profile_pdf(uid):
         "check": 0xf26a, "gear": 0xf3e2, "lockf": 0xf47a, "files": 0xf3c2, "info": 0xf430, "lines": 0xf4db, "stack": 0xf246, "history": 0xf292, "list": 0xf473,
     }
 
-    def I(name, color="#0D8C85", size=None):
+    def I(name, color="#168D87", size=None):
         """Inline icon markup for a Paragraph."""
         if not _ICON_FONT or name not in _IC:
             return ""
         sz = f' size="{size}"' if size else ""
         return f'<font name="{_ICON_FONT}" color="{color}"{sz}>{chr(_IC[name])}</font>'
 
-    _TINT = {"green": ("#F3F7FC", "#E8F0FA", "#142D50"), "blue": ("#EFF6FF", "#DBEAFE", "#2563EB"),
+    _TINT = {"green": ("#F3F7FC", "#E7EFFA", "#142E4D"), "blue": ("#EFF6FF", "#DBEAFE", "#2563EB"),
              "purple": ("#F5F3FF", "#EDE9FE", "#7C3AED"), "amber": ("#FFFBEB", "#FEF3C7", "#D97706"),
              "teal": ("#F0FDFA", "#CCFBF1", "#0D9488"), "pink": ("#FDF2F8", "#FCE7F3", "#DB2777"),
              "slate": ("#F8FAFC", "#E2E8F0", "#334155")}
@@ -22641,20 +22650,22 @@ def employee_profile_pdf(uid):
 
         def draw(self):
             c, w, h = self.canv, self.w, self.h
+            c.setFillColor(colors.HexColor("#E7EFFA"))
+            c.roundRect(0, 0, w, h, 5, stroke=0, fill=1)
             c.saveState()
             p = c.beginPath()
             p.roundRect(0, 0, w, h, 5)
             c.clipPath(p, stroke=0, fill=0)
-            c.linearGradient(0, 0, w, 0, (colors.HexColor("#13586E"), colors.HexColor("#2E8FA5"), colors.HexColor("#4BA7B8")),
-                             positions=(0, 0.6, 1), extend=True)
+            c.setFillColor(colors.HexColor("#168D87"))
+            c.rect(0, 0, 4, h, stroke=0, fill=1)
             c.restoreState()
-            x = 12
+            x = 14
             if self.icon and _ICON_FONT and self.icon in _IC:
-                c.setFillColor(colors.white)
+                c.setFillColor(colors.HexColor("#168D87"))
                 c.setFont(_ICON_FONT, 12)
                 c.drawString(x, h / 2 - 4.3, chr(_IC[self.icon]))
                 x += 22
-            c.setFillColor(colors.white)
+            c.setFillColor(colors.HexColor("#142E4D"))
             c.setFont("Helvetica-Bold", 11.5)
             c.drawString(x, h / 2 - 4, self.title.upper())
             if self.note:
@@ -22664,8 +22675,10 @@ def employee_profile_pdf(uid):
                 pw, ph = tw + iw + 16, 15
                 px, py = w - 9 - pw, (h - ph) / 2
                 c.setFillColor(colors.white)
-                c.roundRect(px, py, pw, ph, 4, stroke=0, fill=1)
-                c.setFillColor(colors.HexColor("#142D50"))
+                c.setStrokeColor(colors.HexColor("#C9DAF0"))
+                c.setLineWidth(0.6)
+                c.roundRect(px, py, pw, ph, 4, stroke=1, fill=1)
+                c.setFillColor(colors.HexColor("#142E4D"))
                 if iw:
                     c.setFont(_ICON_FONT, 8)
                     c.drawString(px + 8, py + 4.3, chr(_IC[self.note_icon]))
@@ -22684,11 +22697,11 @@ def employee_profile_pdf(uid):
         if width is None:
             elems.append(CondPageBreak(1.3 * inch))
         width = width or CW
-        t = Table([[Paragraph((I(icon, "#0D8C85", 10) + "&nbsp;&nbsp;" if icon else "") + esc(title), s_sub),
+        t = Table([[Paragraph((I(icon, "#168D87", 10) + "&nbsp;&nbsp;" if icon else "") + esc(title), s_sub),
                     Paragraph(esc(note) if note else "", s_subn)]],
                   colWidths=[width * (0.6 if note else 0.9), width * (0.4 if note else 0.1)])
         t.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#E8F0FA")),
+            ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#E7EFFA")),
             ("ROUNDEDCORNERS", [4, 4, 4, 4]),
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
             ("LEFTPADDING", (0, 0), (-1, -1), 9), ("RIGHTPADDING", (0, 0), (-1, -1), 9),
@@ -22725,7 +22738,7 @@ def employee_profile_pdf(uid):
                 colw[0] += 9
 
         def cells(p):
-            return [Paragraph(I(p[0], "#0D8C85", 9) if icons and p[0] else "", s_klbl),
+            return [Paragraph(I(p[0], "#168D87", 9) if icons and p[0] else "", s_klbl),
                     Paragraph(esc(p[1]), s_klbl), Paragraph(":", s_kcol), Paragraph(p[2], s_kval)]
 
         rows, spans, cur = [], [], []
@@ -22823,7 +22836,7 @@ def employee_profile_pdf(uid):
                     line.append(Paragraph(esc(c), sty))
             body.append(line)
         cmds = [
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#DDF1EF")),   # table head: light teal
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#DCEFEB")),   # table head: light teal
             ("LINEBELOW", (0, 0), (-1, 0), 1, G_MID),
             ("ROWBACKGROUNDS", (0, 1), (-1, len(rows)), [colors.white, ZEBRA]),
             ("LINEBELOW", (0, 1), (-1, -1), 0.4, LINE),
@@ -22934,7 +22947,7 @@ def employee_profile_pdf(uid):
     # Drawn straight onto page 1 across the full page width (ignores the side
     # margins); the text inside stays lined up with the content below it.
     bh = 0.82 * inch
-    _navy, _teal, _teal2 = colors.HexColor("#122A52"), colors.HexColor("#0D9488"), colors.HexColor("#0B7A73")
+    _navy, _teal, _teal2 = colors.HexColor("#142E4D"), colors.HexColor("#168D87"), colors.HexColor("#117A75")
     band = Drawing(PW, bh)
     band.add(Rect(0, 0, PW, bh, fillColor=_navy, strokeColor=None))
     band.add(Polygon([PW * 0.58, 0, PW, 0, PW, bh, PW * 0.42, bh], fillColor=_teal, strokeColor=None))
@@ -22959,7 +22972,7 @@ def employee_profile_pdf(uid):
     if photo is None:
         d = 0.95 * inch
         photo = Drawing(d, d)
-        photo.add(Rect(0, 0, d, d, rx=10, ry=10, fillColor=colors.HexColor("#E8F0FA"), strokeColor=None))
+        photo.add(Rect(0, 0, d, d, rx=10, ry=10, fillColor=colors.HexColor("#E7EFFA"), strokeColor=None))
         photo.add(String(d / 2, d / 2 - d * 0.15, (data.get("name") or "?")[:1].upper(), fontName="Helvetica-Bold",
                          fontSize=d * 0.42, fillColor=G, textAnchor="middle"))
     designation = data.get("title") or (data.get("role") or "").title() or "—"
@@ -23025,13 +23038,13 @@ def employee_profile_pdf(uid):
     sig = stored_image(f"/employee_signatures/{uid}", sig_w - 24, 0.62 * inch) if details.get("signature_version") else None
     personal_grid = kv_rows(section_pairs("personal", [("person", "Full Name", esc(data.get("name")))]),
                             width=CW - sig_w - 10, label_frac=0.4)
-    sig_box = Table([[Paragraph(I("pen", "#0D8C85", 9) + "&nbsp;&nbsp;Signature",
+    sig_box = Table([[Paragraph(I("pen", "#168D87", 9) + "&nbsp;&nbsp;Signature",
                                 ps("sgl", fontName="Helvetica-Bold", fontSize=8.4, textColor=G_DARK, alignment=TA_CENTER))],
                      [sig or Paragraph("No signature added", s_empty)],
                      [Paragraph(esc(data.get("name")), ps("sgn", fontName="Helvetica-Bold", fontSize=8, alignment=TA_CENTER))]],
                     colWidths=[sig_w], rowHeights=[None, 0.85 * inch, None])
     sig_box.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 0.6, LINE), ("ROUNDEDCORNERS", [4, 4, 4, 4]),
-                                 ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8F0FA")),
+                                 ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E7EFFA")),
                                  ("ALIGN", (0, 0), (-1, -1), "CENTER"), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
                                  ("LINEABOVE", (0, 2), (-1, 2), 0.6, LINE),
                                  ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5)]))
@@ -23095,7 +23108,7 @@ def employee_profile_pdf(uid):
                                           ps("resp", fontSize=8, leading=10.5)), "", "", "", ""])
                 spans.append(len(out) - 1)
         t2 = Table(out, colWidths=[w * CW / tw for w in widths], repeatRows=1)
-        cmds = [("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#DDF1EF")), ("LINEBELOW", (0, 0), (-1, 0), 1, G_MID),
+        cmds = [("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#DCEFEB")), ("LINEBELOW", (0, 0), (-1, 0), 1, G_MID),
                 ("BOX", (0, 0), (-1, -1), 0.6, LINE), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
                 ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
                 ("LEFTPADDING", (0, 0), (-1, -1), 6), ("RIGHTPADDING", (0, 0), (-1, -1), 6)]
@@ -23152,11 +23165,20 @@ def employee_profile_pdf(uid):
     elems.append(Spacer(1, 12))
     elems.append(subhead("Uploaded Documents", icon="file", note=f"{n_files} file{'s' if n_files != 1 else ''}"))
     elems.append(Spacer(1, 6))
+    def _ver_date(v):
+        """'20261218101500' (UTC) → local MM-DD-YYYY."""
+        try:
+            dt = datetime.strptime(str(v)[:14], "%Y%m%d%H%M%S").replace(tzinfo=timezone.utc).astimezone(COMPANY_TZ)
+            return dt.strftime("%m-%d-%Y")
+        except Exception:
+            return "—"
     drows = []
     if details.get("photo_version"):
-        drows.append(["Profile Photograph", "Profile Photograph", "profile_photo.jpg", "—", "—", "—"])
+        drows.append(["Profile Photograph", "Profile Photograph", "profile_photo.jpg",
+                      _ver_date(details.get("photo_version")), details.get("photo_by") or "—", "From profile"])
     if details.get("signature_version"):
-        drows.append(["Digital Signature", "Digital Signature", "digital_signature.png", "—", "—", "—"])
+        drows.append(["Digital Signature", "Digital Signature", "digital_signature.png",
+                      _ver_date(details.get("signature_version")), details.get("signature_by") or "—", "From profile"])
     for d_ in documents:
         size = _safe_float(d_.get("size", 0))
         size_txt = (f"{size / 1048576:.1f} MB" if size >= 1048576 else f"{size / 1024:.0f} KB") if size else ""
@@ -23335,7 +23357,7 @@ def employee_profile_pdf(uid):
         def _furniture(self, total):
             n = self.getPageNumber()
             if n > 1:
-                self.setFillColor(colors.HexColor("#142D50"))
+                self.setFillColor(colors.HexColor("#142E4D"))
                 self.roundRect(M, PH - 0.36 * inch, CW, 0.26 * inch, 4, stroke=0, fill=1)
                 self.setFillColor(colors.white)
                 self.setFont("Helvetica-Bold", 8.5)
