@@ -951,8 +951,8 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
     <!-- Banking -->
     <div class="ep-pane" data-pane="banking">
       <div class="ep-salary-strip">
-        <div class="ep-stat"><div class="k">Current Pay</div><div class="v">{{ currency_symbol }}{{ '{:,.2f}'.format(base_salary) }}</div></div>
-        <div class="ep-stat"><div class="k">Pay Type</div><div class="v" style="font-size:15px;">{{ salary_type or '—' }}</div></div>
+        <div class="ep-stat" title="{{ ('Paid on ' ~ (last_salary_date | format_date)) if last_salary_date else 'No salary payment yet' }}"><div class="k">Last Salary Payment</div><div class="v">{{ currency_symbol }}{{ '{:,.2f}'.format(last_salary_payment or 0) }}</div></div>
+        <div class="ep-stat"><div class="k">Pay Type</div><div class="v" style="font-size:15px;">{{ last_salary_type or salary_type or '—' }}</div></div>
         <div class="ep-stat"><div class="k">Total Salary Paid</div><div class="v" style="color:#16a34a;">{{ currency_symbol }}{{ '{:,.0f}'.format(total_salary_paid) }}</div></div>
         <div class="ep-stat"><div class="k">Commission Rate</div><div class="v">{{ commission_rate }}%</div></div>
       </div>

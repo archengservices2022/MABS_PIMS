@@ -21560,6 +21560,13 @@ def _build_employee_profile_data(uid):
     def _is_paid(s):
         return s.get("salary_status", "Paid").lower() in ("paid", "")
 
+    # Latest regular salary payment (not a bonus / allowance) for the Banking tab
+    _last_sal = next((s for s in emp_sal_recs
+                      if s.get("salary_type", "Salary") in ("Salary", "Monthly", "Hourly", "") and _is_paid(s)), None)
+    last_salary_payment = _safe_float(_last_sal.get("amount", 0)) if _last_sal else 0.0
+    last_salary_date = (_last_sal.get("date") or "")[:10] if _last_sal else ""
+    last_salary_type = (_last_sal.get("salary_type") or "Salary") if _last_sal else salary_type
+
     total_salary_paid = sum(
         _safe_float(s.get("amount", 0)) for s in emp_sal_recs
         if s.get("salary_type", "Salary") in ("Salary", "Monthly", "") and _is_paid(s)
@@ -21793,6 +21800,9 @@ def _build_employee_profile_data(uid):
         "emp_id": emp_id,
         "tenure_label": tenure_label,
         "base_salary": base_salary,
+        "last_salary_payment": last_salary_payment,
+        "last_salary_date": last_salary_date,
+        "last_salary_type": last_salary_type,
         "salary_type": salary_type,
         "total_salary_paid": total_salary_paid,
         "total_bonus_paid": total_bonus_paid,
