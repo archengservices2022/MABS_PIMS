@@ -450,7 +450,13 @@
           </div>
           {% if can_edit.get('contact') %}
           <form class="ep-form" onsubmit="return epSave(event, 'contact')">
-            <div class="ep-fgrid">{{ form_fields('contact', detail_sections['contact']) }}</div>
+            <div class="ep-fgrid">
+              <div>
+                <label>Work Email <i class="bi bi-lock-fill" style="color:#94a3b8;font-size:11px;" title="Login email - changed from Settings → Users"></i></label>
+                <input class="form-control form-control-sm" value="{{ email }}" disabled title="Login email - changed from Settings → Users">
+              </div>
+              {{ form_fields('contact', detail_sections['contact']) }}
+            </div>
             <div class="ep-form-actions">
               <span class="ep-msg"></span>
               <button type="button" class="btn-ep-outline" onclick="epCancel(this)">Cancel</button>
