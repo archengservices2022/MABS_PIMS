@@ -22499,7 +22499,7 @@ def employee_profile_pdf(uid):
 
     # ── Page geometry ──
     PW, PH = A4
-    M = 0.5 * inch
+    M = 0.3 * inch   # left / right margin
     TOP, BOTTOM = 0.75 * inch, 0.65 * inch
     CW = PW - 2 * M
     buf = _io.BytesIO()
