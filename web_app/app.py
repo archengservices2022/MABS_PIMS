@@ -22500,12 +22500,12 @@ def employee_profile_pdf(uid):
     # ── Page geometry ──
     PW, PH = A4
     M = 0.3 * inch   # left / right margin
-    TOP, BOTTOM = 0.75 * inch, 0.65 * inch
+    TOP, BOTTOM = 0.5 * inch, 0.65 * inch   # pages 2+: 0.1in margin + 0.26in header bar + gap
     CW = PW - 2 * M
     buf = _io.BytesIO()
     doc = BaseDocTemplate(buf, pagesize=A4, leftMargin=M, rightMargin=M, topMargin=TOP, bottomMargin=BOTTOM,
                           title=f"Employee Profile - {data.get('name') or ''}", author=co.get("name", ""))
-    TOP_FIRST = 0.2 * inch   # page 1 has no running header: just a small gap above the banner
+    TOP_FIRST = 0.1 * inch   # page 1 has no running header: just a small gap above the banner
     _fpad = dict(leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
     doc.addPageTemplates([PageTemplate(id="first", frames=[Frame(M, BOTTOM, CW, PH - TOP_FIRST - BOTTOM, id="f1", **_fpad)]),
                           PageTemplate(id="later", frames=[Frame(M, BOTTOM, CW, PH - TOP - BOTTOM, id="f2", **_fpad)])])
@@ -22896,21 +22896,27 @@ def employee_profile_pdf(uid):
             return None
 
     # ════════════════ Header band ════════════════
+    # Drawn straight onto page 1 across the full page width (ignores the side
+    # margins); the text inside stays lined up with the content below it.
     bh = 1.0 * inch
-    band = Drawing(CW, bh)
-    band.add(Rect(0, 0, CW, bh, rx=6, ry=6, fillColor=G, strokeColor=None))
-    band.add(Polygon([CW * 0.62, 0, CW - 6, 0, CW - 6, bh, CW * 0.48, bh], fillColor=G_MID, strokeColor=None))
-    band.add(Polygon([CW * 0.80, 0, CW - 6, 0, CW - 6, bh, CW * 0.70, bh], fillColor=colors.HexColor("#22C55E"), strokeColor=None))
-    band.add(Rect(CW - 10, 0, 10, bh, rx=6, ry=6, fillColor=colors.HexColor("#22C55E"), strokeColor=None))
-    band.add(String(16, bh - 22, (co.get("name") or "").upper(), fontName="Helvetica-Bold", fontSize=8.5,
+    band = Drawing(PW, bh)
+    band.add(Rect(0, 0, PW, bh, fillColor=G, strokeColor=None))
+    band.add(Polygon([PW * 0.62, 0, PW, 0, PW, bh, PW * 0.48, bh], fillColor=G_MID, strokeColor=None))
+    band.add(Polygon([PW * 0.80, 0, PW, 0, PW, bh, PW * 0.70, bh], fillColor=colors.HexColor("#22C55E"), strokeColor=None))
+    band.add(String(M + 14, bh - 22, (co.get("name") or "").upper(), fontName="Helvetica-Bold", fontSize=8.5,
                     fillColor=colors.HexColor("#BBF7D0")))
-    band.add(String(16, bh - 46, "EMPLOYEE PROFILE", fontName="Helvetica-Bold", fontSize=20, fillColor=colors.white))
-    band.add(String(16, 13, "Complete employee record including personal, employment, education, and other history.",
+    band.add(String(M + 14, bh - 46, "EMPLOYEE PROFILE", fontName="Helvetica-Bold", fontSize=20, fillColor=colors.white))
+    band.add(String(M + 14, 13, "Complete employee record including personal, employment, education, and other history.",
                     fontName="Helvetica", fontSize=8, fillColor=colors.HexColor("#DCFCE7")))
-    band.add(String(CW - 16, bh - 34, "Generated on", fontName="Helvetica", fontSize=8, fillColor=colors.white, textAnchor="end"))
-    band.add(String(CW - 16, bh - 51, datetime.now(COMPANY_TZ).strftime("%B %d, %Y"), fontName="Helvetica-Bold",
+    band.add(String(PW - M - 14, bh - 34, "Generated on", fontName="Helvetica", fontSize=8, fillColor=colors.white, textAnchor="end"))
+    band.add(String(PW - M - 14, bh - 51, datetime.now(COMPANY_TZ).strftime("%B %d, %Y"), fontName="Helvetica-Bold",
                     fontSize=11.5, fillColor=colors.white, textAnchor="end"))
-    elems.append(band)
+
+    def _draw_band(canv, _doc):
+        from reportlab.graphics import renderPDF
+        renderPDF.draw(band, canv, 0, PH - TOP_FIRST - bh)
+    doc.pageTemplates[0].onPage = _draw_band
+    elems.append(Spacer(1, bh))
     elems.append(NextPageTemplate("later"))
     elems.append(Spacer(1, 10))
 
@@ -23297,12 +23303,12 @@ def employee_profile_pdf(uid):
             n = self.getPageNumber()
             if n > 1:
                 self.setFillColor(G)
-                self.rect(M, PH - 0.5 * inch, CW, 0.26 * inch, stroke=0, fill=1)
+                self.rect(M, PH - 0.36 * inch, CW, 0.26 * inch, stroke=0, fill=1)
                 self.setFillColor(colors.white)
                 self.setFont("Helvetica-Bold", 8.5)
-                self.drawString(M + 10, PH - 0.5 * inch + 6.5, f"EMPLOYEE PROFILE  ·  {emp_name}")
+                self.drawString(M + 10, PH - 0.36 * inch + 6.5, f"EMPLOYEE PROFILE  ·  {emp_name}")
                 self.setFont("Helvetica", 8)
-                self.drawRightString(PW - M - 10, PH - 0.5 * inch + 6.5,
+                self.drawRightString(PW - M - 10, PH - 0.36 * inch + 6.5,
                                      f"{data.get('emp_id') or ''}  ·  {co_name}".strip(" ·"))
             self.setStrokeColor(LINE)
             self.setLineWidth(0.6)
