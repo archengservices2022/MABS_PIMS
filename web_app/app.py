@@ -21558,7 +21558,8 @@ def _build_employee_profile_data(uid):
         salary_type = "Hourly" if user.get("hourly_rate") and not user.get("monthly_salary") else "Monthly"
 
     def _is_paid(s):
-        return s.get("salary_status", "Paid").lower() in ("paid", "")
+        # Only payments marked Paid count (pending / unset ones are excluded)
+        return (s.get("salary_status") or "").strip().lower() == "paid"
 
     # Latest regular salary payment (not a bonus / allowance) for the Banking tab
     _last_sal = next((s for s in emp_sal_recs
@@ -21578,7 +21579,7 @@ def _build_employee_profile_data(uid):
     total_benefits = sum(
         _safe_float(s.get("amount", 0)) for s in emp_sal_recs
         if any(k in (s.get("salary_type", "") or "").lower()
-               for k in ("medical", "transport", "allowance", "benefit", "reimburs"))
+               for k in ("medical", "transport", "allowance", "benefit", "reimburs")) and _is_paid(s)
     )
     total_deductions = sum(
         _safe_float(s.get("amount", 0)) for s in emp_sal_recs
