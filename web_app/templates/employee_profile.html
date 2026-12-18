@@ -389,6 +389,12 @@
 .ep-sign-actions button { padding:3px 6px; font-size:12px; }
 .ep-section { margin-bottom:12px; }
 .ep-empid { margin-top:1px; margin-bottom:4px; font-size:12.5px; font-weight:600; color:#475569; }
+
+.ep-term-btn { background:#fff; border:1px solid #fecaca; color:#b91c1c; border-radius:7px; font-size:12.5px; font-weight:600; padding:4px 12px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
+.ep-term-btn:hover { background:#fef2f2; border-color:#dc2626; }
+.ep-term-btn.reactivate { border-color:#bbf7d0; color:#15803d; }
+.ep-term-btn.reactivate:hover { background:#f0fdf4; border-color:#16a34a; }
+.ep-section.editing .ep-term-btn { display:none; }
 </style>
 
 {# ── helpers ─────────────────────────────────────────────────────────────── #}
@@ -617,7 +623,13 @@
         <div class="ep-sec-head">
           <span class="ep-sec-icon"><i class="bi bi-person-vcard"></i></span>
           <span class="ep-sec-title">Personal Information</span>
-          {% if can_edit.get('personal') %}<button type="button" class="ep-edit-btn no-print" onclick="epEdit(this)"><i class="bi bi-pencil-square"></i> Edit</button>{% endif %}
+          {% if is_admin %}
+            {% if _status != 'Terminated' %}
+          <button type="button" class="ep-term-btn no-print" onclick="openTerminateModal('{{ uid }}','{{ name }}')" title="Terminate this employee"><i class="bi bi-person-x"></i> Terminate</button>
+            {% else %}
+          <button type="button" class="ep-term-btn reactivate no-print" onclick="reactivateEmployee('{{ uid }}','{{ name }}')" title="Reactivate this employee"><i class="bi bi-person-check"></i> Reactivate</button>
+            {% endif %}
+          {% endif %}
         </div>
         <div class="ep-sec-body">
           <div class="ep-view ep-with-sign">
@@ -1342,8 +1354,14 @@
     document.querySelectorAll('.ep-pane').forEach(function (p) { p.classList.toggle('active', p.dataset.pane === name); });
     if (history.replaceState) history.replaceState(null, '', '#' + name);
     if (startEdit) {
-      var btn = document.querySelector('.ep-pane[data-pane="' + name + '"] .ep-edit-btn');
-      if (btn) epEdit(btn);
+      var sec = document.querySelector('.ep-pane[data-pane="' + name + '"] .ep-section[data-section="' + name + '"]')
+             || document.querySelector('.ep-pane[data-pane="' + name + '"] .ep-section[data-section]');
+      if (sec && sec.querySelector('.ep-form')) {
+        sec.classList.add('editing');
+        var first = sec.querySelector('.ep-form input:not([disabled]), .ep-form select, .ep-form textarea');
+        if (first) first.focus();
+        sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     }
   };
   document.querySelectorAll('.ep-tab').forEach(function (t) {
