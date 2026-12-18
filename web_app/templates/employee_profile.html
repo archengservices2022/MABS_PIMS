@@ -283,6 +283,26 @@
 .ep-row .val { flex:1 1 auto; min-width:0; overflow-wrap:anywhere; }
 .ep-mini .ep-row .lbl { flex-basis:140px; }
 @media (max-width:1300px){ .ep-row .lbl { flex-basis:128px; } }
+
+/* Contact full width, then Employment / Family / Education in one row */
+.ep-mini-grid.ep-mini-3 { grid-template-columns:repeat(3, minmax(0,1fr)); }
+@media (max-width:1200px){ .ep-mini-grid.ep-mini-3 { grid-template-columns:1fr; } }
+.ep-mini-3 .ep-row { font-size:13px; padding:4px 6px; }
+.ep-mini-3 .ep-row .lbl { flex-basis:128px; }
+.ep-mini-3 .ep-row .val { font-size:13.5px; }
+.ep-mini-3 .ep-sec-title { font-size:15.5px; }
+.ep-mini-3 .ep-sec-head { padding:9px 12px; }
+.ep-mini-3 .ep-edit-btn { padding:3px 9px; font-size:12px; }
+
+.ep-mini-3 .ep-row .sep { display:none; }
+.ep-mini-3 .ep-row .ri { flex-basis:22px; }
+.ep-mini-3 .ep-row .lbl { flex-basis:118px; font-size:12.5px; color:#475569; }
+.ep-mini-3 .ep-row .val { font-size:13px; overflow-wrap:break-word; }
+.ep-mini-3 .ep-sec-title { font-size:14.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.ep-mini-3 .ep-sec-icon { font-size:20px; }
+.ep-mini-3 .ep-sec-head { gap:8px; }
+.ep-mini-3 .ep-view-btn { width:28px; height:28px; padding:0; border-radius:50%; justify-content:center; flex-shrink:0; }
+.ep-mini-3 .ep-view-btn .t { display:none; }
 </style>
 
 {# ── helpers ─────────────────────────────────────────────────────────────── #}
@@ -544,8 +564,7 @@
         </div>
       </div>
 
-      <div class="ep-mini-grid">
-      <div class="ep-section ep-mini" data-section="contact">
+      <div class="ep-section ep-contact" data-section="contact">
         <div class="ep-sec-head">
           <span class="ep-sec-icon"><i class="bi bi-geo-alt-fill"></i></span>
           <span class="ep-sec-title">Contact &amp; Address</span>
@@ -553,7 +572,7 @@
         </div>
         <div class="ep-sec-body">
           <div class="ep-view">
-            <div class="ep-grid one">
+            <div class="ep-grid">
               <div class="ep-row">{{ ic('work_email') }}<span class="lbl">Work Email</span><span class="sep">:</span><span class="val">{% if email %}<a href="mailto:{{ email }}" style="color:#0f172a;">{{ email }}</a>{% else %}—{% endif %}</span></div>
               {{ view_rows('contact', detail_sections['contact']) }}
             </div>
@@ -576,11 +595,13 @@
           {% endif %}
         </div>
       </div>
+
+      <div class="ep-mini-grid ep-mini-3">
         <div class="ep-section ep-mini">
           <div class="ep-sec-head">
             <span class="ep-sec-icon"><i class="bi bi-briefcase-fill"></i></span>
             <span class="ep-sec-title">Employment Information</span>
-            <button type="button" class="ep-edit-btn no-print" onclick="epOpenTab('employment')">View <i class="bi bi-arrow-right"></i></button>
+            <button type="button" class="ep-edit-btn ep-view-btn no-print" onclick="epOpenTab('employment')" title="View details"><span class="t">View</span> <i class="bi bi-arrow-right"></i></button>
           </div>
           <div class="ep-sec-body">
             <div class="ep-grid one">
@@ -596,8 +617,8 @@
         <div class="ep-section ep-mini">
           <div class="ep-sec-head">
             <span class="ep-sec-icon"><i class="bi bi-people-fill"></i></span>
-            <span class="ep-sec-title">Family &amp; Emergency Contact</span>
-            <button type="button" class="ep-edit-btn no-print" onclick="epOpenTab('family')">View <i class="bi bi-arrow-right"></i></button>
+            <span class="ep-sec-title">Family &amp; Emergency</span>
+            <button type="button" class="ep-edit-btn ep-view-btn no-print" onclick="epOpenTab('family')" title="View details"><span class="t">View</span> <i class="bi bi-arrow-right"></i></button>
           </div>
           <div class="ep-sec-body">
             <div class="ep-grid one">
@@ -614,7 +635,7 @@
           <div class="ep-sec-head">
             <span class="ep-sec-icon"><i class="bi bi-mortarboard-fill"></i></span>
             <span class="ep-sec-title">Education &amp; Experience</span>
-            <button type="button" class="ep-edit-btn no-print" onclick="epOpenTab('education')">View <i class="bi bi-arrow-right"></i></button>
+            <button type="button" class="ep-edit-btn ep-view-btn no-print" onclick="epOpenTab('education')" title="View details"><span class="t">View</span> <i class="bi bi-arrow-right"></i></button>
           </div>
           <div class="ep-sec-body">
             <div class="ep-grid one">
