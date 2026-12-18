@@ -1011,8 +1011,8 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
       <i class="bi bi-coin"></i><div class="v">{{ currency_symbol }}{{ '{:,.0f}'.format(total_benefits) }}</div><div class="l">Total Benefits</div></a>
     <a class="ep-ov-tile" href="{{ url_for('payroll') }}?employee={{ name | urlencode }}#advances" title="Advances given">
       <i class="bi bi-gift"></i><div class="v">{{ currency_symbol }}{{ '{:,.0f}'.format(total_advance) }}</div><div class="l">Total Advance</div></a>
-    <a class="ep-ov-tile" href="{{ url_for('payroll') }}?employee={{ name | urlencode }}#advances" title="Advance balance">
-      <i class="bi bi-hourglass-split"></i><div class="v {% if advance_balance > 0 %}amber{% endif %}">{{ currency_symbol }}{{ '{:,.0f}'.format(advance_balance) }}</div><div class="l">Outstanding</div></a>
+    <a class="ep-ov-tile" href="{{ url_for('payroll') }}?employee={{ name | urlencode }}#advances" title="Advance amount still to be repaid">
+      <i class="bi bi-hourglass-split"></i><div class="v {% if advance_balance > 0 %}amber{% endif %}">{{ currency_symbol }}{{ '{:,.0f}'.format(advance_balance) }}</div><div class="l">Advance Due</div></a>
     <a class="ep-ov-tile" href="{{ url_for('projects') }}" title="Worked on">
       <i class="bi bi-layers"></i><div class="v">{{ projects_worked }}</div><div class="l">Projects</div></a>
     <a class="ep-ov-tile" href="{{ url_for('timesheets') }}" title="All time logged">
