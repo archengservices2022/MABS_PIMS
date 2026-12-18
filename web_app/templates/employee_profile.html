@@ -556,33 +556,54 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
 .ep-ov-fcard.blue .ep-ov-wave path { fill:#cfe0fb; } .ep-ov-fcard.blue .ep-ov-wave .w2 { fill:#bcd3f8; }
 .ep-ov-fcard.purple .ep-ov-wave path { fill:#e2d5fb; } .ep-ov-fcard.purple .ep-ov-wave .w2 { fill:#d3c0f8; }
 
-/* Work & Pay Overview: Quick Info hidden; panel + table headers */
+/* Work & Pay Overview: Quick Info hidden; panel + table headers (client reference) */
 @media (min-width:1101px){
   .ep-layout:has(.ep-pane.active[data-pane="overview"]) > div:first-child > .ep-quick { display:none; }
 }
-.ep-pane[data-pane="overview"] .sum-panel { border-radius:14px; padding:0 20px 18px; overflow:hidden; }
+.ep-pane[data-pane="overview"] .sum-panel { border-radius:16px; padding:0 20px 18px; overflow:hidden; box-shadow:0 2px 10px rgba(15,23,42,.05); }
+.ep-pane[data-pane="overview"] .prof-table-card { border-radius:16px; box-shadow:0 2px 10px rgba(15,23,42,.05); padding-bottom:8px; }
 .ep-pane[data-pane="overview"] .sum-head,
 .ep-pane[data-pane="overview"] .prof-table-head {
-  display:flex; align-items:center; gap:10px; margin:0 -20px 12px; padding:11px 18px;
-  background:linear-gradient(90deg,#e6f4ea,#f1f9f3); border-bottom:1px solid #dcefe2;
-  font-size:15px; font-weight:700; color:#0f172a;
+  display:flex; align-items:center; gap:14px; background:#fff; border-bottom:none;
+  padding:16px 20px 12px; font-size:18px; font-weight:700; color:#0f172a; letter-spacing:-.2px;
 }
+.ep-pane[data-pane="overview"] .sum-head { margin:0 -20px 6px; }
 .ep-pane[data-pane="overview"] .prof-table-head { margin:0; justify-content:flex-start; }
-.ep-pane[data-pane="overview"] .prof-table-card { border-radius:14px; }
-.ep-pane[data-pane="overview"] .prof-table-title { display:flex; align-items:center; gap:10px; font-size:15px; font-weight:700; color:#0f172a; }
+.ep-pane[data-pane="overview"] .prof-table-title { display:flex; align-items:center; gap:14px; font-size:18px; font-weight:700; color:#0f172a; }
 .ep-pane[data-pane="overview"] .sum-head > i,
 .ep-pane[data-pane="overview"] .prof-table-title > i {
-  width:30px; height:30px; border-radius:8px; background:#15803d; color:#fff !important;
-  display:inline-flex; align-items:center; justify-content:center; font-size:15px; margin:0 !important; flex-shrink:0;
+  width:40px; height:40px; border-radius:10px; background:linear-gradient(180deg,#22a04b,#15803d); color:#fff !important;
+  display:inline-flex; align-items:center; justify-content:center; font-size:20px; margin:0 !important; flex-shrink:0;
+  box-shadow:0 3px 8px rgba(21,128,61,.25);
 }
 .ep-pane[data-pane="overview"] .sum-head > a,
 .ep-pane[data-pane="overview"] .prof-table-head > a {
-  margin-left:auto; float:none !important; display:inline-flex; align-items:center; gap:4px;
-  font-size:12px !important; font-weight:600; color:#15803d !important; background:#fff;
-  border:1px solid #bfe3cb !important; border-radius:8px; padding:5px 12px; text-decoration:none; line-height:1.2;
+  margin-left:auto; float:none !important; display:inline-flex; align-items:center; gap:6px;
+  font-size:13px !important; font-weight:600; color:#15803d !important; background:#fff;
+  border:1px solid #cfe9d7 !important; border-radius:999px; padding:6px 16px; text-decoration:none; line-height:1.2;
 }
+.ep-pane[data-pane="overview"] .prof-table-head > a::after { content:"\2192"; font-size:13px; }
 .ep-pane[data-pane="overview"] .sum-head > a:hover,
 .ep-pane[data-pane="overview"] .prof-table-head > a:hover { background:#f0fdf4; }
+/* Column header row: light green band inside the card, Title Case */
+.ep-pane[data-pane="overview"] .prof-table-wrap { padding:0 12px; }
+.ep-pane[data-pane="overview"] .prof-table-wrap table { font-size:13.5px; }
+.ep-pane[data-pane="overview"] .prof-table-wrap thead,
+.ep-pane[data-pane="overview"] .prof-table-wrap thead tr { background:transparent !important; }
+.ep-pane[data-pane="overview"] .prof-table-wrap thead th {
+  background:#e6f4ea !important; color:#0f172a !important; text-transform:none !important; letter-spacing:0 !important;
+  font-size:14px !important; font-weight:700 !important; padding:11px 14px !important; border:none !important; white-space:nowrap;
+}
+.ep-pane[data-pane="overview"] .prof-table-wrap thead th:first-child { border-radius:8px 0 0 8px; }
+.ep-pane[data-pane="overview"] .prof-table-wrap thead th:last-child { border-radius:0 8px 8px 0; }
+.ep-pane[data-pane="overview"] .prof-table-wrap tbody td { padding:10px 14px; color:#0f172a; border-color:#eef2f6; }
+.ep-pane[data-pane="overview"] .prof-table-wrap tbody td.text-muted { color:#0f172a !important; }
+.ep-pane[data-pane="overview"] .prof-table-wrap tbody tr:last-child td { border-bottom:none; }
+.ep-pane[data-pane="overview"] .prof-table-wrap tbody .badge { font-size:13px; font-weight:600; padding:5px 12px; border-radius:7px; }
+.ep-pane[data-pane="overview"] .prof-table-wrap tbody td.text-green { color:#0f172a !important; }
+.ep-empty-cell { text-align:center; padding:26px 10px 18px !important; color:#334155; font-size:14px; border:none !important; }
+.ep-empty-cell i { display:block; font-size:38px; color:#15803d; opacity:.85; margin-bottom:6px; }
+.ep-pane[data-pane="overview"] .prof-table-wrap tbody tr:hover td.ep-empty-cell { background:transparent; }
 </style>
 
 {# ── helpers ─────────────────────────────────────────────────────────────── #}
@@ -1185,7 +1206,7 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
   <!-- Recent Payroll History -->
   <div class="prof-table-card" style="min-width:280px;flex:1;">
     <div class="prof-table-head">
-      <span class="prof-table-title"><i class="bi bi-receipt me-1" style="color:#0D9488;"></i>Recent Payroll History</span>
+      <span class="prof-table-title"><i class="bi bi-calendar3 me-1"></i>Recent Payroll History</span>
       <a href="{{ url_for('employee_all_payroll', uid=uid) }}" class="btn btn-xs btn-outline-secondary" style="font-size:11px;">View All</a>
     </div>
     <div class="prof-table-wrap">
@@ -1202,7 +1223,7 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
           <td><span class="badge status-{{ (s.get('salary_status','paid'))|lower }}">{{ s.get('salary_status','Paid') }}</span></td>
         </tr>
         {% else %}
-        <tr><td colspan="4" class="text-muted text-center py-3" style="font-size:12px;">No payroll records yet</td></tr>
+        <tr><td colspan="4" class="ep-empty-cell"><i class="bi bi-receipt"></i><div>No payroll records yet</div></td></tr>
         {% endfor %}
         </tbody>
       </table>
@@ -1212,7 +1233,7 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
   <!-- Recent Projects -->
   <div class="prof-table-card" style="min-width:280px;flex:1;">
     <div class="prof-table-head">
-      <span class="prof-table-title"><i class="bi bi-folder me-1" style="color:#7C3AED;"></i>Recent Projects</span>
+      <span class="prof-table-title"><i class="bi bi-folder-fill me-1" style="color:#7C3AED;"></i>Recent Projects</span>
       <a href="{{ url_for('employee_all_projects', uid=uid) }}" class="btn btn-xs btn-outline-secondary" style="font-size:11px;">All Projects</a>
     </div>
     <div class="prof-table-wrap">
@@ -1250,7 +1271,7 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
           </td>
         </tr>
         {% else %}
-        <tr><td colspan="3" class="text-muted text-center py-3" style="font-size:12px;">No project time logged</td></tr>
+        <tr><td colspan="3" class="ep-empty-cell"><i class="bi bi-folder2-open"></i><div>No project time logged</div></td></tr>
         {% endfor %}
         </tbody>
       </table>
@@ -1260,7 +1281,7 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
   <!-- Recent Advances -->
   <div class="prof-table-card" style="min-width:280px;flex:1;">
     <div class="prof-table-head">
-      <span class="prof-table-title"><i class="bi bi-wallet2 me-1" style="color:#b45309;"></i>Recent Advances</span>
+      <span class="prof-table-title"><i class="bi bi-database-fill me-1" style="color:#b45309;"></i>Recent Advances</span>
       <a href="{{ url_for('employee_all_advances', uid=uid) }}" class="btn btn-xs btn-outline-secondary" style="font-size:11px;">View All</a>
     </div>
     <div class="prof-table-wrap">
@@ -1280,7 +1301,7 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
           </td>
         </tr>
         {% else %}
-        <tr><td colspan="4" class="text-muted text-center py-3" style="font-size:12px;">No advances</td></tr>
+        <tr><td colspan="4" class="ep-empty-cell"><i class="bi bi-wallet2"></i><div>No advances</div></td></tr>
         {% endfor %}
         </tbody>
       </table>
@@ -1295,7 +1316,7 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
   <div class="col-lg-6 mb-4">
     <div class="prof-table-card">
       <div class="prof-table-head">
-        <span class="prof-table-title"><i class="bi bi-calendar-event me-1" style="color:#7C3AED;"></i>Recent Timesheets</span>
+        <span class="prof-table-title"><i class="bi bi-clock me-1" style="color:#7C3AED;"></i>Recent Timesheets</span>
         <a href="{{ url_for('employee_all_timesheets', uid=uid) }}" class="btn btn-xs btn-outline-secondary" style="font-size:11px;">View All</a>
       </div>
       <div class="prof-table-wrap">
@@ -1328,7 +1349,7 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
             <td><span class="badge status-{{ (ts.get('status','pending'))|lower }}">{{ ts.get('status','Pending') }}</span></td>
           </tr>
           {% else %}
-          <tr><td colspan="3" class="text-muted text-center py-3" style="font-size:12px;">No timesheets yet</td></tr>
+          <tr><td colspan="3" class="ep-empty-cell"><i class="bi bi-clock-history"></i><div>No timesheets yet</div></td></tr>
           {% endfor %}
           </tbody>
         </table>
@@ -1340,7 +1361,7 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
   <div class="col-lg-6 mb-4">
     <div class="prof-table-card">
       <div class="prof-table-head">
-        <span class="prof-table-title"><i class="bi bi-calendar-x me-1" style="color:#3b82f6;"></i>Recent Time Off Requests</span>
+        <span class="prof-table-title"><i class="bi bi-calendar3 me-1" style="color:#3b82f6;"></i>Recent Time Off Requests</span>
         <a href="{{ url_for('employee_all_time_off', uid=uid) }}" class="btn btn-xs btn-outline-secondary" style="font-size:11px;">View All</a>
       </div>
       <div class="prof-table-wrap">
@@ -1358,7 +1379,7 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
             <td><span class="badge status-{{ (t.get('status','pending'))|lower }}">{{ t.get('status','Pending') }}</span></td>
           </tr>
           {% else %}
-          <tr><td colspan="3" class="text-muted text-center py-3" style="font-size:12px;">No time off requests</td></tr>
+          <tr><td colspan="3" class="ep-empty-cell"><i class="bi bi-calendar-x"></i><div>No time off requests</div></td></tr>
           {% endfor %}
           </tbody>
         </table>
@@ -1387,7 +1408,7 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
             <td>{% if (exp.get('status') or '')|lower == 'approved' %}{% if (exp.get('payment_status') or 'Paid') == 'Unpaid' %}<span class="badge" style="background:#fef3c7;color:#b45309;font-weight:700;">Unpaid</span>{% else %}<span class="badge" style="background:#ccfbf1;color:#0f766e;font-weight:700;">Paid</span>{% endif %}{% else %}<span class="badge status-{{ (exp.get('status','pending'))|lower }}">{{ exp.get('status','Pending') }}</span>{% if (exp.get('status') or '')|lower == 'rejected' %}{% set _rn = exp.get('review_note') or exp.get('admin_notes') or exp.get('rejection_notes') %}{% if _rn %}<div class="text-danger" style="font-size:12px;max-width:220px;white-space:normal;margin-top:3px;"><strong>Reason:</strong> {{ _rn }}</div>{% endif %}{% endif %}{% endif %}</td>
           </tr>
           {% else %}
-          <tr><td colspan="4" class="text-muted text-center py-3" style="font-size:12px;">No expenses submitted</td></tr>
+          <tr><td colspan="4" class="ep-empty-cell"><i class="bi bi-receipt-cutoff"></i><div>No expenses submitted</div></td></tr>
           {% endfor %}
           </tbody>
         </table>
@@ -1417,7 +1438,7 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
             <td>{% if (med.get('status') or '')|lower == 'approved' %}{% if (med.get('payment_status') or 'Paid') == 'Unpaid' %}<span class="badge" style="background:#fef3c7;color:#b45309;font-weight:700;">Unpaid</span>{% else %}<span class="badge" style="background:#ccfbf1;color:#0f766e;font-weight:700;">Paid</span>{% endif %}{% else %}<span class="badge status-{{ (med.get('status','pending'))|lower }}">{{ med.get('status','Pending') }}</span>{% if (med.get('status') or '')|lower == 'rejected' %}{% set _rn = med.get('review_note') or med.get('admin_notes') or med.get('rejection_notes') %}{% if _rn %}<div class="text-danger" style="font-size:12px;max-width:220px;white-space:normal;margin-top:3px;"><strong>Reason:</strong> {{ _rn }}</div>{% endif %}{% endif %}{% endif %}</td>
           </tr>
           {% else %}
-          <tr><td colspan="5" class="text-muted text-center py-3" style="font-size:12px;">No medical claims submitted</td></tr>
+          <tr><td colspan="5" class="ep-empty-cell"><i class="bi bi-heart-pulse"></i><div>No medical claims submitted</div></td></tr>
           {% endfor %}
           </tbody>
         </table>
