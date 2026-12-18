@@ -555,6 +555,34 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
 .ep-ov-fcard.green .ep-ov-wave path { fill:#c9ecd3; } .ep-ov-fcard.green .ep-ov-wave .w2 { fill:#b6e4c3; }
 .ep-ov-fcard.blue .ep-ov-wave path { fill:#cfe0fb; } .ep-ov-fcard.blue .ep-ov-wave .w2 { fill:#bcd3f8; }
 .ep-ov-fcard.purple .ep-ov-wave path { fill:#e2d5fb; } .ep-ov-fcard.purple .ep-ov-wave .w2 { fill:#d3c0f8; }
+
+/* Work & Pay Overview: Quick Info hidden; panel + table headers */
+@media (min-width:1101px){
+  .ep-layout:has(.ep-pane.active[data-pane="overview"]) > div:first-child > .ep-quick { display:none; }
+}
+.ep-pane[data-pane="overview"] .sum-panel { border-radius:14px; padding:0 20px 18px; overflow:hidden; }
+.ep-pane[data-pane="overview"] .sum-head,
+.ep-pane[data-pane="overview"] .prof-table-head {
+  display:flex; align-items:center; gap:10px; margin:0 -20px 12px; padding:11px 18px;
+  background:linear-gradient(90deg,#e6f4ea,#f1f9f3); border-bottom:1px solid #dcefe2;
+  font-size:15px; font-weight:700; color:#0f172a;
+}
+.ep-pane[data-pane="overview"] .prof-table-head { margin:0; justify-content:flex-start; }
+.ep-pane[data-pane="overview"] .prof-table-card { border-radius:14px; }
+.ep-pane[data-pane="overview"] .prof-table-title { display:flex; align-items:center; gap:10px; font-size:15px; font-weight:700; color:#0f172a; }
+.ep-pane[data-pane="overview"] .sum-head > i,
+.ep-pane[data-pane="overview"] .prof-table-title > i {
+  width:30px; height:30px; border-radius:8px; background:#15803d; color:#fff !important;
+  display:inline-flex; align-items:center; justify-content:center; font-size:15px; margin:0 !important; flex-shrink:0;
+}
+.ep-pane[data-pane="overview"] .sum-head > a,
+.ep-pane[data-pane="overview"] .prof-table-head > a {
+  margin-left:auto; float:none !important; display:inline-flex; align-items:center; gap:4px;
+  font-size:12px !important; font-weight:600; color:#15803d !important; background:#fff;
+  border:1px solid #bfe3cb !important; border-radius:8px; padding:5px 12px; text-decoration:none; line-height:1.2;
+}
+.ep-pane[data-pane="overview"] .sum-head > a:hover,
+.ep-pane[data-pane="overview"] .prof-table-head > a:hover { background:#f0fdf4; }
 </style>
 
 {# ── helpers ─────────────────────────────────────────────────────────────── #}
@@ -1045,6 +1073,12 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
   </a>
 </div>
 
+    </div>{# /overview pane #}
+  </div>{# /right column #}
+</div>{# /ep-layout #}
+
+<!-- Work & Pay Overview: history tables across the full page width -->
+<div class="ep-pane ep-wide" data-pane="overview">
 <!-- Summary panels -->
 <div class="summary-grid">
 
@@ -1145,12 +1179,6 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
   </div>
 </div>
 
-    </div>{# /overview pane #}
-  </div>{# /right column #}
-</div>{# /ep-layout #}
-
-<!-- Work & Pay Overview: history tables across the full page width -->
-<div class="ep-pane ep-wide" data-pane="overview">
 <!-- Bottom tables -->
 <div class="d-flex flex-wrap gap-3 mb-4">
 
