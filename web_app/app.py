@@ -605,10 +605,12 @@ def _touch_activity_session(sid: str):
 _ALLOWED_UPLOAD_EXT = {
     "pdf", "png", "jpg", "jpeg", "gif", "webp", "heic", "heif", "bmp", "tif", "tiff",
     "xlsx", "xls", "csv",  # spreadsheet imports
+    "doc", "docx",         # employee documents (CVs, letters, contracts)
 }
 _ALLOWED_UPLOAD_MIME = (
     "image/", "application/pdf", "text/csv", "application/vnd.ms-excel",
     "application/vnd.openxmlformats-officedocument.spreadsheetml",
+    "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml",
 )
 
 @app.before_request
@@ -21861,7 +21863,303 @@ def employee_profile(uid):
         flash("Employee not found.", "danger")
         return redirect(url_for("employees"))
 
-    return render_template("employee_profile.html", is_admin=is_admin, **data)
+    details = fb_get(f"/employee_details/{uid}") or {}
+    if not isinstance(details, dict):
+        details = {}
+    docs_raw = fb_get(f"/employee_documents/{uid}") or {}
+    documents = sorted(
+        [dict(v, id=k) for k, v in docs_raw.items() if isinstance(v, dict)] if isinstance(docs_raw, dict) else [],
+        key=lambda d: d.get("uploaded_at", ""), reverse=True)
+    can_edit = {sec: _emp_details_can_edit(uid, sec)
+                for sec in list(EMP_DETAIL_SECTIONS) + list(EMP_DETAIL_LISTS) + ["documents"]}
+    return render_template("employee_profile.html", is_admin=is_admin,
+                           details=details, documents=documents, can_edit=can_edit,
+                           detail_sections=EMP_DETAIL_SECTIONS, detail_lists=EMP_DETAIL_LISTS,
+                           emp_user_fields=EMP_USER_FIELDS, doc_categories=EMP_DOC_CATEGORIES,
+                           doc_max_mb=_EMP_DOC_MAX_MB, photo_version=details.get("photo_version") or "",
+                           viewer_uid=session.get("user_uid", ""), **data)
+
+
+# ── Employee details (personal, employment, family, education, banking, documents) ──
+# Extra profile information lives in /employee_details/<uid>; the profile photo in
+# /employee_photos/<uid>; documents in /employee_documents/<uid>/<id> (list info)
+# with the file itself in /employee_document_files/<id> so listing stays light.
+# A few fields already used elsewhere in the app stay on /users/<uid>.
+EMP_DETAIL_SECTIONS = {
+    "personal": [
+        ("dob", "Date of Birth", "date", ""),
+        ("gender", "Gender", "select", "Male,Female,Other"),
+        ("marital_status", "Marital Status", "select", "Single,Married,Divorced,Widowed"),
+        ("nationality", "Nationality", "text", ""),
+        ("blood_group", "Blood Group", "select", "A+,A-,B+,B-,AB+,AB-,O+,O-"),
+        ("religion", "Religion", "text", ""),
+        ("national_id", "National ID (NID)", "text", ""),
+        ("passport_number", "Passport Number", "text", ""),
+        ("passport_expiry", "Passport Expiry", "date", ""),
+        ("tax_id", "Tax ID (TIN)", "text", ""),
+    ],
+    "contact": [
+        ("phone", "Mobile", "tel", ""),
+        ("alt_phone", "Alternate Phone", "tel", ""),
+        ("personal_email", "Personal Email", "email", ""),
+        ("present_address", "Present Address", "textarea", ""),
+        ("permanent_address", "Permanent Address", "textarea", ""),
+    ],
+    "employment": [
+        ("emp_id", "Employee ID", "text", ""),
+        ("title", "Designation", "text", ""),
+        ("department", "Department", "text", ""),
+        ("employment_type", "Employment Type", "select", "Full Time,Part Time,Contract,Intern,Consultant"),
+        ("hire_date", "Joining Date", "date", ""),
+        ("reporting_manager", "Reporting Manager", "text", ""),
+        ("work_location", "Work Location", "text", ""),
+        ("work_shift", "Work Shift", "text", ""),
+        ("probation_end", "Probation End Date", "date", ""),
+        ("confirmation_date", "Confirmation Date", "date", ""),
+    ],
+    "family": [
+        ("father_name", "Father's Name", "text", ""),
+        ("mother_name", "Mother's Name", "text", ""),
+        ("spouse_name", "Spouse Name", "text", ""),
+        ("children", "Children", "number", ""),
+        ("emergency_name", "Emergency Contact Name", "text", ""),
+        ("emergency_relation", "Relationship", "text", ""),
+        ("emergency_phone", "Emergency Phone", "tel", ""),
+        ("emergency_alt_phone", "Alternate Emergency Phone", "tel", ""),
+        ("emergency_address", "Emergency Contact Address", "textarea", ""),
+    ],
+    "banking": [
+        ("bank_name", "Bank Name", "text", ""),
+        ("account_name", "Account Holder Name", "text", ""),
+        ("account_number", "Account Number", "text", ""),
+        ("account_type", "Account Type", "select", "Savings,Current,Salary"),
+        ("branch", "Branch", "text", ""),
+        ("routing_number", "Routing Number", "text", ""),
+        ("swift_code", "SWIFT / IBAN", "text", ""),
+        ("mobile_banking", "Mobile Banking (bKash / Nagad)", "text", ""),
+        ("payment_method", "Salary Payment Method", "select", "Bank Transfer,Cash,Cheque,Mobile Banking"),
+    ],
+}
+# List sections: each entry is a small record; columns shown in the table / form.
+EMP_DETAIL_LISTS = {
+    "education": [("degree", "Degree / Certificate"), ("institution", "Institution"),
+                  ("major", "Subject / Major"), ("year", "Passing Year"), ("result", "Result / GPA")],
+    "experience": [("company", "Company"), ("position", "Position"), ("from_date", "From"),
+                   ("to_date", "To"), ("responsibilities", "Responsibilities")],
+}
+# Fields that already live on /users/<uid> and are used elsewhere in the app.
+EMP_USER_FIELDS = {"phone", "emp_id", "title", "department", "hire_date"}
+EMP_DOC_CATEGORIES = ["Resume / CV", "Appointment Letter", "Contract", "National ID", "Passport",
+                      "Certificate", "Bank Document", "Tax Document", "Medical", "Other"]
+_EMP_DOC_MAX_MB = 8
+_EMP_PHOTO_MAX_MB = 5
+
+
+def _emp_details_can_edit(uid, section):
+    """Admin and accountant can edit every section. An employee can edit their own
+    details except Employment (designation, department, joining date, ...)."""
+    role = normalize_role(session.get("user_role", ""))
+    if role in ("admin", "accountant"):
+        return True
+    return session.get("user_uid", "") == uid and section != "employment"
+
+
+def _emp_details_can_view(uid):
+    role = normalize_role(session.get("user_role", ""))
+    return role in ("admin", "accountant") or session.get("user_uid", "") == uid
+
+
+@app.route("/employee_profile/<uid>/details/<section>", methods=["POST"])
+@login_required
+def employee_details_save(uid, section):
+    """Save one section of an employee's details (JSON body)."""
+    if section not in EMP_DETAIL_SECTIONS and section not in EMP_DETAIL_LISTS:
+        return jsonify({"error": "Unknown section"}), 400
+    if not _emp_details_can_edit(uid, section):
+        return jsonify({"error": "You don't have permission to edit this section."}), 403
+    if not fb_get(f"/users/{uid}"):
+        return jsonify({"error": "Employee not found"}), 404
+    data = request.get_json(silent=True) or {}
+    now_iso = datetime.now(timezone.utc).isoformat()
+    who = session.get("user_name", "")
+
+    if section in EMP_DETAIL_LISTS:
+        cols = [c for c, _ in EMP_DETAIL_LISTS[section]]
+        rows = []
+        for item in (data.get("items") or [])[:50]:
+            if not isinstance(item, dict):
+                continue
+            row = {c: str(item.get(c, "") or "").strip()[:500] for c in cols}
+            if any(row.values()):
+                rows.append(row)
+        ok = fb_update(f"/employee_details/{uid}", {section: rows or None,
+                                                   "updated_at": now_iso, "updated_by": who})
+        return jsonify({"ok": bool(ok)}) if ok else (jsonify({"error": "Could not save. Please try again."}), 500)
+
+    detail_updates, user_updates = {}, {}
+    for key, _label, ftype, _opts in EMP_DETAIL_SECTIONS[section]:
+        if key not in data:
+            continue
+        val = str(data.get(key) or "").strip()[:1000]
+        if ftype == "number" and val:
+            try:
+                val = str(max(0, int(float(val))))
+            except ValueError:
+                val = ""
+        if key in EMP_USER_FIELDS:
+            user_updates[key] = val
+        else:
+            detail_updates[f"{section}/{key}"] = val
+    ok = True
+    if detail_updates:
+        detail_updates["updated_at"] = now_iso
+        detail_updates["updated_by"] = who
+        ok = fb_update(f"/employee_details/{uid}", detail_updates) and ok
+    if user_updates:
+        user_updates["updated_at"] = now_iso
+        ok = fb_update(f"/users/{uid}", user_updates) and ok
+        cache_bust("all_users")
+    if not ok:
+        return jsonify({"error": "Could not save. Please try again."}), 500
+    return jsonify({"ok": True})
+
+
+@app.route("/employee_profile/<uid>/photo", methods=["GET"])
+@login_required
+def employee_photo(uid):
+    """Serve the employee's profile photo (404 when none is uploaded)."""
+    if not _emp_details_can_view(uid):
+        abort(403)
+    rec = fb_get(f"/employee_photos/{uid}") or {}
+    b64 = rec.get("data", "") if isinstance(rec, dict) else ""
+    if not b64:
+        abort(404)
+    try:
+        content = base64.b64decode(b64)
+    except Exception:
+        abort(404)
+    from flask import Response as _Resp
+    return _Resp(content, mimetype=rec.get("mime", "image/jpeg"),
+                 headers={"Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff"})
+
+
+@app.route("/employee_profile/<uid>/photo", methods=["POST"])
+@login_required
+def employee_photo_upload(uid):
+    """Upload or replace the profile photo (image only). Large photos are shrunk."""
+    if not _emp_details_can_edit(uid, "personal"):
+        return jsonify({"error": "You don't have permission to change this photo."}), 403
+    f = request.files.get("photo")
+    if not f or not f.filename:
+        return jsonify({"error": "Please choose a photo."}), 400
+    if not (f.content_type or "").lower().startswith("image/"):
+        return jsonify({"error": "Please choose an image file (JPG or PNG)."}), 400
+    raw = f.read()
+    if len(raw) > _EMP_PHOTO_MAX_MB * 1024 * 1024:
+        return jsonify({"error": f"Photo is too large (max {_EMP_PHOTO_MAX_MB} MB)."}), 400
+    mime = "image/jpeg"
+    try:
+        from PIL import Image, ImageOps
+        import io as _io
+        img = ImageOps.exif_transpose(Image.open(_io.BytesIO(raw))).convert("RGB")
+        img.thumbnail((600, 600))
+        buf = _io.BytesIO()
+        img.save(buf, format="JPEG", quality=85)
+        raw = buf.getvalue()
+    except Exception:
+        return jsonify({"error": "That image could not be read. Please try a JPG or PNG."}), 400
+    ok = fb_update(f"/employee_photos/{uid}", {"data": base64.b64encode(raw).decode("ascii"), "mime": mime,
+                                              "updated_at": datetime.now(timezone.utc).isoformat()})
+    if ok:
+        fb_update(f"/employee_details/{uid}", {"photo_version": datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")})
+    return jsonify({"ok": True}) if ok else (jsonify({"error": "Could not save the photo."}), 500)
+
+
+@app.route("/employee_profile/<uid>/photo/delete", methods=["POST"])
+@login_required
+def employee_photo_delete(uid):
+    if not _emp_details_can_edit(uid, "personal"):
+        return jsonify({"error": "You don't have permission to remove this photo."}), 403
+    fb_delete(f"/employee_photos/{uid}")
+    fb_update(f"/employee_details/{uid}", {"photo_version": None})
+    return jsonify({"ok": True})
+
+
+@app.route("/employee_profile/<uid>/documents", methods=["POST"])
+@login_required
+def employee_document_upload(uid):
+    """Upload a document (PDF, image, Word or spreadsheet) to the employee's file."""
+    if not _emp_details_can_edit(uid, "documents"):
+        return jsonify({"error": "You don't have permission to upload documents here."}), 403
+    f = request.files.get("file")
+    if not f or not f.filename:
+        return jsonify({"error": "Please choose a file."}), 400
+    raw = f.read()
+    if not raw:
+        return jsonify({"error": "The file is empty."}), 400
+    if len(raw) > _EMP_DOC_MAX_MB * 1024 * 1024:
+        return jsonify({"error": f"File is too large (max {_EMP_DOC_MAX_MB} MB)."}), 400
+    filename = os.path.basename(f.filename).replace('"', "").strip()[:150] or "document"
+    title = (request.form.get("title") or "").strip()[:150] or filename.rsplit(".", 1)[0]
+    category = (request.form.get("category") or "Other").strip()
+    if category not in EMP_DOC_CATEGORIES:
+        category = "Other"
+    now_iso = datetime.now(timezone.utc).isoformat()
+    meta = {
+        "title": title, "category": category, "filename": filename,
+        "mime": (f.content_type or "application/octet-stream")[:100], "size": len(raw),
+        "notes": (request.form.get("notes") or "").strip()[:500],
+        "expiry_date": (request.form.get("expiry_date") or "").strip()[:10],
+        "uploaded_at": now_iso, "uploaded_by": session.get("user_name", ""),
+        "uploaded_by_uid": session.get("user_uid", ""),
+    }
+    doc_id = fb_push(f"/employee_documents/{uid}", meta)
+    if not doc_id:
+        return jsonify({"error": "Could not save the document."}), 500
+    if not fb_update(f"/employee_document_files/{doc_id}", {"data": base64.b64encode(raw).decode("ascii"),
+                                                          "employee_uid": uid}):
+        fb_delete(f"/employee_documents/{uid}/{doc_id}")
+        return jsonify({"error": "Could not save the document."}), 500
+    return jsonify({"ok": True, "id": doc_id})
+
+
+@app.route("/employee_profile/<uid>/documents/<doc_id>")
+@login_required
+def employee_document_file(uid, doc_id):
+    """Open (PDF / image) or download (other types) a stored document."""
+    if not _emp_details_can_view(uid):
+        abort(403)
+    meta = fb_get(f"/employee_documents/{uid}/{doc_id}") or {}
+    rec = fb_get(f"/employee_document_files/{doc_id}") or {}
+    if not meta or not isinstance(rec, dict) or rec.get("employee_uid") != uid or not rec.get("data"):
+        abort(404)
+    try:
+        content = base64.b64decode(rec["data"])
+    except Exception:
+        abort(404)
+    mime = meta.get("mime") or "application/octet-stream"
+    inline = (mime == "application/pdf" or mime.startswith("image/")) and request.args.get("download") != "1"
+    fname = (meta.get("filename") or "document").replace('"', "")
+    from flask import Response as _Resp
+    return _Resp(content, mimetype=mime, headers={
+        "Content-Disposition": f'{"inline" if inline else "attachment"}; filename="{fname}"',
+        "X-Content-Type-Options": "nosniff",
+    })
+
+
+@app.route("/employee_profile/<uid>/documents/<doc_id>/delete", methods=["POST"])
+@login_required
+def employee_document_delete(uid, doc_id):
+    """Delete a document — admin / accountant, or the person who uploaded it."""
+    meta = fb_get(f"/employee_documents/{uid}/{doc_id}") or {}
+    if not meta:
+        return jsonify({"error": "Document not found."}), 404
+    role = normalize_role(session.get("user_role", ""))
+    if role not in ("admin", "accountant") and meta.get("uploaded_by_uid") != session.get("user_uid", ""):
+        return jsonify({"error": "Only an admin can delete this document."}), 403
+    fb_delete(f"/employee_document_files/{doc_id}")
+    fb_delete(f"/employee_documents/{uid}/{doc_id}")
+    return jsonify({"ok": True})
 
 
 @app.route("/employee_profile/<uid>/pdf")
