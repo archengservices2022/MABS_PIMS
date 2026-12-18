@@ -674,6 +674,10 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
 
 /* Work & Pay Overview: history table headers plain white */
 .ep-pane[data-pane="overview"] .prof-table-head { background:#fff !important; border-bottom:none !important; }
+
+/* Work & Pay Overview: dates stay on one line */
+.ep-pane[data-pane="overview"] .prof-table-wrap td:first-child,
+.ep-pane[data-pane="overview"] .prof-table-wrap th:first-child { white-space:nowrap; width:1%; }
 </style>
 
 {# ── helpers ─────────────────────────────────────────────────────────────── #}
