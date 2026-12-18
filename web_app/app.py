@@ -22511,11 +22511,11 @@ def employee_profile_pdf(uid):
                           PageTemplate(id="later", frames=[Frame(M, BOTTOM, CW, PH - TOP - BOTTOM, id="f2", **_fpad)])])
 
     # ── Palette (matches the web app's green theme) ──
-    G_DARK = colors.HexColor("#14532D")
-    G = colors.HexColor("#15803D")
-    G_MID = colors.HexColor("#16A34A")
-    G_SOFT = colors.HexColor("#F0FDF4")
-    G_LINE = colors.HexColor("#BBF7D0")
+    G_DARK = colors.HexColor("#142D50")   # navy
+    G = colors.HexColor("#0D8C85")        # teal
+    G_MID = colors.HexColor("#0D8C85")
+    G_SOFT = colors.HexColor("#E8F0FA")   # soft blue
+    G_LINE = colors.HexColor("#C9DAF0")
     INK = colors.HexColor("#0F172A")
     MUTED = colors.HexColor("#64748B")
     LINE = colors.HexColor("#E2E8F0")
@@ -22601,14 +22601,14 @@ def employee_profile_pdf(uid):
         "check": 0xf26a, "gear": 0xf3e2, "lockf": 0xf47a, "files": 0xf3c2, "info": 0xf430, "lines": 0xf4db, "stack": 0xf246, "history": 0xf292, "list": 0xf473,
     }
 
-    def I(name, color="#15803D", size=None):
+    def I(name, color="#0D8C85", size=None):
         """Inline icon markup for a Paragraph."""
         if not _ICON_FONT or name not in _IC:
             return ""
         sz = f' size="{size}"' if size else ""
         return f'<font name="{_ICON_FONT}" color="{color}"{sz}>{chr(_IC[name])}</font>'
 
-    _TINT = {"green": ("#F0FDF4", "#DCFCE7", "#15803D"), "blue": ("#EFF6FF", "#DBEAFE", "#2563EB"),
+    _TINT = {"green": ("#F3F7FC", "#E8F0FA", "#142D50"), "blue": ("#EFF6FF", "#DBEAFE", "#2563EB"),
              "purple": ("#F5F3FF", "#EDE9FE", "#7C3AED"), "amber": ("#FFFBEB", "#FEF3C7", "#D97706"),
              "teal": ("#F0FDFA", "#CCFBF1", "#0D9488"), "pink": ("#FDF2F8", "#FCE7F3", "#DB2777"),
              "slate": ("#F8FAFC", "#E2E8F0", "#334155")}
@@ -22684,11 +22684,11 @@ def employee_profile_pdf(uid):
         if width is None:
             elems.append(CondPageBreak(1.3 * inch))
         width = width or CW
-        t = Table([[Paragraph((I(icon, "#15803D", 10) + "&nbsp;&nbsp;" if icon else "") + esc(title), s_sub),
+        t = Table([[Paragraph((I(icon, "#0D8C85", 10) + "&nbsp;&nbsp;" if icon else "") + esc(title), s_sub),
                     Paragraph(esc(note) if note else "", s_subn)]],
                   colWidths=[width * (0.6 if note else 0.9), width * (0.4 if note else 0.1)])
         t.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#ECFDF3")),
+            ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#E8F0FA")),
             ("ROUNDEDCORNERS", [4, 4, 4, 4]),
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
             ("LEFTPADDING", (0, 0), (-1, -1), 9), ("RIGHTPADDING", (0, 0), (-1, -1), 9),
@@ -22725,7 +22725,7 @@ def employee_profile_pdf(uid):
                 colw[0] += 9
 
         def cells(p):
-            return [Paragraph(I(p[0], "#16A34A", 9) if icons and p[0] else "", s_klbl),
+            return [Paragraph(I(p[0], "#0D8C85", 9) if icons and p[0] else "", s_klbl),
                     Paragraph(esc(p[1]), s_klbl), Paragraph(":", s_kcol), Paragraph(p[2], s_kval)]
 
         rows, spans, cur = [], [], []
@@ -22823,7 +22823,7 @@ def employee_profile_pdf(uid):
                     line.append(Paragraph(esc(c), sty))
             body.append(line)
         cmds = [
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#DCFCE7")),
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8F0FA")),
             ("LINEBELOW", (0, 0), (-1, 0), 1, G_MID),
             ("ROWBACKGROUNDS", (0, 1), (-1, len(rows)), [colors.white, ZEBRA]),
             ("LINEBELOW", (0, 1), (-1, -1), 0.4, LINE),
@@ -22959,7 +22959,7 @@ def employee_profile_pdf(uid):
     if photo is None:
         d = 0.95 * inch
         photo = Drawing(d, d)
-        photo.add(Rect(0, 0, d, d, rx=10, ry=10, fillColor=colors.HexColor("#DCFCE7"), strokeColor=None))
+        photo.add(Rect(0, 0, d, d, rx=10, ry=10, fillColor=colors.HexColor("#E8F0FA"), strokeColor=None))
         photo.add(String(d / 2, d / 2 - d * 0.15, (data.get("name") or "?")[:1].upper(), fontName="Helvetica-Bold",
                          fontSize=d * 0.42, fillColor=G, textAnchor="middle"))
     designation = data.get("title") or (data.get("role") or "").title() or "—"
@@ -23025,13 +23025,13 @@ def employee_profile_pdf(uid):
     sig = stored_image(f"/employee_signatures/{uid}", sig_w - 24, 0.62 * inch) if details.get("signature_version") else None
     personal_grid = kv_rows(section_pairs("personal", [("person", "Full Name", esc(data.get("name")))]),
                             width=CW - sig_w - 10, label_frac=0.4)
-    sig_box = Table([[Paragraph(I("pen", "#15803D", 9) + "&nbsp;&nbsp;Signature",
+    sig_box = Table([[Paragraph(I("pen", "#0D8C85", 9) + "&nbsp;&nbsp;Signature",
                                 ps("sgl", fontName="Helvetica-Bold", fontSize=8.4, textColor=G_DARK, alignment=TA_CENTER))],
                      [sig or Paragraph("No signature added", s_empty)],
                      [Paragraph(esc(data.get("name")), ps("sgn", fontName="Helvetica-Bold", fontSize=8, alignment=TA_CENTER))]],
                     colWidths=[sig_w], rowHeights=[None, 0.85 * inch, None])
     sig_box.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 0.6, LINE), ("ROUNDEDCORNERS", [4, 4, 4, 4]),
-                                 ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#ECFDF3")),
+                                 ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8F0FA")),
                                  ("ALIGN", (0, 0), (-1, -1), "CENTER"), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
                                  ("LINEABOVE", (0, 2), (-1, 2), 0.6, LINE),
                                  ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5)]))
@@ -23095,7 +23095,7 @@ def employee_profile_pdf(uid):
                                           ps("resp", fontSize=8, leading=10.5)), "", "", "", ""])
                 spans.append(len(out) - 1)
         t2 = Table(out, colWidths=[w * CW / tw for w in widths], repeatRows=1)
-        cmds = [("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#DCFCE7")), ("LINEBELOW", (0, 0), (-1, 0), 1, G_MID),
+        cmds = [("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8F0FA")), ("LINEBELOW", (0, 0), (-1, 0), 1, G_MID),
                 ("BOX", (0, 0), (-1, -1), 0.6, LINE), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
                 ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
                 ("LEFTPADDING", (0, 0), (-1, -1), 6), ("RIGHTPADDING", (0, 0), (-1, -1), 6)]
