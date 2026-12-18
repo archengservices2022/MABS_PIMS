@@ -22482,6 +22482,7 @@ def employee_profile_pdf(uid):
         from reportlab.lib.utils import ImageReader
         from reportlab.pdfgen import canvas as _pdfcanvas
         from reportlab.graphics.shapes import Drawing, Circle, Rect, String, Polygon
+        from reportlab.pdfbase.pdfmetrics import stringWidth
     except ImportError:
         flash("reportlab not installed.", "danger")
         return redirect(url_for("employee_profile", uid=uid))
@@ -22575,75 +22576,174 @@ def employee_profile_pdf(uid):
                      fillColor=colors.HexColor(fg), textAnchor="middle"))
         return d
 
+    # ── Icons: Bootstrap Icons font (same icons as the web page) ──
+    _ICON_FONT = None
+    try:
+        from reportlab.pdfbase import pdfmetrics as _pm
+        from reportlab.pdfbase.ttfonts import TTFont as _TTF
+        if "BIcons" not in _pm.getRegisteredFontNames():
+            _pm.registerFont(_TTF("BIcons", str(Path(app.static_folder) / "fonts" / "bootstrap-icons.ttf")))
+        _ICON_FONT = "BIcons"
+    except Exception:
+        _ICON_FONT = None
+    _IC = {
+        "person": 0xf4da, "gender": 0xf641, "flag": 0xf3cb, "vcard": 0xf8c8, "cal": 0xf1e7, "heart": 0xf415,
+        "drop": 0xf30b, "passport": 0xf8f4, "calx": 0xf1f4, "receipt": 0xf50f, "mail": 0xf32c, "tel": 0xf5b4,
+        "phone": 0xf4e2, "mailat": 0xf84b, "geo": 0xf3e7, "house": 0xf424, "brief": 0xf1cb, "building": 0xf876,
+        "hash": 0xf40a, "people": 0xf4cf, "calcheck": 0xf1e1, "badge": 0xf4d2, "pin": 0xf64b, "clock": 0xf291,
+        "steps": 0xf17d, "laptop": 0xf456, "shield": 0xf52f, "activity": 0xf66b, "lock": 0xf537, "calplus": 0xf1ee,
+        "chat": 0xf251, "shieldplus": 0xf53a, "diagram": 0xf2eb, "telplus": 0xf5bd, "grad": 0xf6fd, "bank": 0xf62f,
+        "card": 0xf2db, "sign": 0xf547, "wallet": 0xf615, "vibrate": 0xf4e5, "shop": 0xf543, "cash": 0xf632,
+        "pen": 0xf4c7, "file": 0xf38a, "chart": 0xf17a, "coin": 0xf634, "hourglass": 0xf41f, "db": 0xf8be,
+        "gift": 0xf3eb, "layers": 0xf459, "cal2": 0xf1f7, "folder": 0xf3d1, "pulse": 0xf76e, "star": 0xf586,
+        "check": 0xf26a, "info": 0xf430, "lines": 0xf4db, "stack": 0xf246, "history": 0xf292, "list": 0xf473,
+    }
+
+    def I(name, color="#15803D", size=None):
+        """Inline icon markup for a Paragraph."""
+        if not _ICON_FONT or name not in _IC:
+            return ""
+        sz = f' size="{size}"' if size else ""
+        return f'<font name="{_ICON_FONT}" color="{color}"{sz}>{chr(_IC[name])}</font>'
+
+    _TINT = {"green": ("#F0FDF4", "#DCFCE7", "#15803D"), "blue": ("#EFF6FF", "#DBEAFE", "#2563EB"),
+             "purple": ("#F5F3FF", "#EDE9FE", "#7C3AED"), "amber": ("#FFFBEB", "#FEF3C7", "#D97706"),
+             "teal": ("#F0FDFA", "#CCFBF1", "#0D9488"), "pink": ("#FDF2F8", "#FCE7F3", "#DB2777"),
+             "slate": ("#F8FAFC", "#E2E8F0", "#334155")}
+
+    def icon_tile(name, size, tint="green"):
+        """A rounded tinted square with an icon centred in it."""
+        _bg, tile, fg = _TINT[tint]
+        d = Drawing(size, size)
+        d.add(Rect(0, 0, size, size, rx=size * 0.26, ry=size * 0.26, fillColor=colors.HexColor(tile), strokeColor=None))
+        if _ICON_FONT and name in _IC:
+            fs = size * 0.52
+            d.add(String(size / 2, size / 2 - fs * 0.36, chr(_IC[name]), fontName=_ICON_FONT, fontSize=fs,
+                         fillColor=colors.HexColor(fg), textAnchor="middle"))
+        return d
+
     elems = []
 
     # ── Building blocks ──
-    def section(title, note=None):
-        """Full-width green title bar opening each section (one per profile tab)."""
+    def section(title, icon=None, note=None):
+        """Green title bar (white icon + upper-case title) opening each profile tab."""
         elems.append(CondPageBreak(1.6 * inch))
-        cells = [Paragraph(esc(title).upper(), s_sec), Paragraph(esc(note) if note else "", s_secn)]
+        cells = [Paragraph((I(icon, "#FFFFFF", 12) + "&nbsp;&nbsp;&nbsp;" if icon else "") + esc(title).upper(), s_sec),
+                 Paragraph(esc(note) if note else "", s_secn)]
         t = Table([cells], colWidths=[CW * 0.62, CW * 0.38])
         t.setStyle(TableStyle([
             ("BACKGROUND", (0, 0), (-1, -1), G),
-            ("LINEBEFORE", (0, 0), (0, 0), 4, G_DARK),
+            ("ROUNDEDCORNERS", [5, 5, 5, 5]),
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+            ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
             ("LEFTPADDING", (0, 0), (0, 0), 12), ("RIGHTPADDING", (-1, 0), (-1, 0), 12),
         ]))
         elems.append(Spacer(1, 12))
         elems.append(t)
-        elems.append(Spacer(1, 8))
+        elems.append(Spacer(1, 7))
 
-    def subhead(title, note=None, width=None):
+    def subhead(title, note=None, width=None, icon=None):
+        """Light-green bar with a green icon and dark title, for parts inside a section."""
         if width is None:
             elems.append(CondPageBreak(1.3 * inch))
         width = width or CW
-        t = Table([[Paragraph(esc(title), s_sub), Paragraph(esc(note) if note else "", s_subn)]],
-                  colWidths=[width * 0.6, width * 0.4])
+        t = Table([[Paragraph((I(icon, "#15803D", 10) + "&nbsp;&nbsp;" if icon else "") + esc(title), s_sub),
+                    Paragraph(esc(note) if note else "", s_subn)]],
+                  colWidths=[width * (0.6 if note else 0.9), width * (0.4 if note else 0.1)])
         t.setStyle(TableStyle([
-            ("VALIGN", (0, 0), (-1, -1), "BOTTOM"),
-            ("LINEBELOW", (0, 0), (-1, 0), 1, G_LINE),
-            ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
-            ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#ECFDF3")),
+            ("ROUNDEDCORNERS", [4, 4, 4, 4]),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 9), ("RIGHTPADDING", (0, 0), (-1, -1), 9),
+            ("TOPPADDING", (0, 0), (-1, -1), 4.5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5.5),
         ]))
         return t
 
-    def kv_grid(pairs, width=None, cols=2):
-        """Label / value boxes, `cols` per row; a pair marked full=True takes a whole row."""
+    s_klbl = ps("klbl", fontSize=8.1, leading=10.5, textColor=colors.HexColor("#334155"))
+    s_kval = ps("kval", fontName="Helvetica-Bold", fontSize=8.3, leading=10.5)
+    s_kcol = ps("kcol", fontSize=8.1, leading=10.5, textColor=MUTED, alignment=TA_CENTER)
+
+    def kv_rows(pairs, width=None, cols=2, icons=True, boxed=True, label_frac=0.38):
+        """'icon  Label  :  value' rows, `cols` side by side; pairs are
+        (icon, label, value_markup[, full_width])."""
         width = width or CW
-        rows, styles, cur = [], [], []
-        cell_w = width / cols
+        gap = 14 if cols > 1 else 0
+        side = (width - gap * (cols - 1)) / cols
+        iw = 15 if icons else 6
+        if boxed:   # room for the box's inner padding on the outer columns
+            side -= 18 / cols
+        lw = side * label_frac
+        cw_ = 9
+        vw = side - iw - lw - cw_
+        per = 4
+        colw = []
+        for i in range(cols):
+            if i:
+                colw.append(gap)
+            colw += [iw, lw, cw_, vw]
+        if boxed:
+            colw[0] += 9 if icons else 0
+            colw[-1] += 9
+            if not icons:
+                colw[0] += 9
 
-        def kv(label, value):
-            return [Paragraph(esc(label), s_lbl), Paragraph(value, s_val)]
+        def cells(p):
+            return [Paragraph(I(p[0], "#16A34A", 9) if icons and p[0] else "", s_klbl),
+                    Paragraph(esc(p[1]), s_klbl), Paragraph(":", s_kcol), Paragraph(p[2], s_kval)]
 
+        rows, spans, cur = [], [], []
+        def flush():
+            line = []
+            for i in range(cols):
+                if i:
+                    line.append("")
+                line += cur[i] if i < len(cur) else ["", "", "", ""]
+            rows.append(line)
         for p in pairs:
-            label, value = p[0], p[1]
-            full = len(p) > 2 and p[2]
-            if full:
+            if len(p) > 3 and p[3]:
                 if cur:
-                    rows.append(cur + [""] * (cols - len(cur)))
-                    cur = []
-                rows.append([kv(label, value)] + [""] * (cols - 1))
-                styles.append(("SPAN", (0, len(rows) - 1), (-1, len(rows) - 1)))
+                    flush(); cur = []
+                line = cells(p) + [""] * ((per + 1) * (cols - 1))
+                rows.append(line)
+                spans.append(len(rows) - 1)
                 continue
-            cur.append(kv(label, value))
+            cur.append(cells(p))
             if len(cur) == cols:
-                rows.append(cur)
-                cur = []
+                flush(); cur = []
         if cur:
-            rows.append(cur + [""] * (cols - len(cur)))
+            flush()
         if not rows:
             return Paragraph("No information added.", s_empty)
-        t = Table(rows, colWidths=[cell_w] * cols)
-        t.setStyle(TableStyle([
-            ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("BOX", (0, 0), (-1, -1), 0.6, LINE),
-            ("INNERGRID", (0, 0), (-1, -1), 0.6, LINE),
-            ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-            ("LEFTPADDING", (0, 0), (-1, -1), 8), ("RIGHTPADDING", (0, 0), (-1, -1), 8),
-        ] + styles))
+        t = Table(rows, colWidths=colw)
+        cmds = [("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                ("LEFTPADDING", (0, 0), (-1, -1), 2), ("RIGHTPADDING", (0, 0), (-1, -1), 2)]
+        for i in range(cols):
+            c0 = i * (per + 1)
+            cmds.append(("LINEBELOW", (c0, 0), (c0 + per - 1, -2), 0.4, colors.HexColor("#EEF2F6")))
+        for r in spans:
+            cmds.append(("SPAN", (3, r), (-1, r)))
+            cmds.append(("LINEBELOW", (0, r), (-1, r), 0.4, colors.HexColor("#EEF2F6")))
+        if boxed:
+            cmds += [("BOX", (0, 0), (-1, -1), 0.6, LINE), ("TOPPADDING", (0, 0), (-1, 0), 7),
+                     ("BOTTOMPADDING", (0, -1), (-1, -1), 7), ("LEFTPADDING", (0, 0), (0, -1), 9 if icons else 0),
+                     ("RIGHTPADDING", (-1, 0), (-1, -1), 9), ("ROUNDEDCORNERS", [4, 4, 4, 4])]
+        t.setStyle(TableStyle(cmds))
         return t
+
+    _FIELD_ICONS = {
+        "dob": "cal", "gender": "gender", "marital_status": "heart", "nationality": "flag", "blood_group": "drop",
+        "national_id": "vcard", "passport_number": "passport", "passport_expiry": "calx", "tax_id": "receipt",
+        "phone": "tel", "alt_phone": "phone", "personal_email": "mailat", "present_address": "geo",
+        "permanent_address": "house", "emp_id": "hash", "title": "badge", "department": "building",
+        "employment_type": "people", "hire_date": "calcheck", "reporting_manager": "person", "work_location": "pin",
+        "work_shift": "clock", "job_level": "steps", "work_mode": "laptop", "father_name": "person",
+        "mother_name": "person", "spouse_name": "people", "children": "people", "emergency_name": "shieldplus",
+        "emergency_relation": "diagram", "emergency_phone": "tel", "emergency_alt_phone": "telplus",
+        "emergency_address": "house", "bank_name": "bank", "branch": "building", "account_name": "person",
+        "account_number": "card", "routing_number": "sign", "account_type": "wallet", "mfs_provider": "vibrate",
+        "mfs_account_name": "person", "mfs_number": "phone", "mfs_account_type": "shop", "payment_method": "cash",
+    }
 
     def field_val(sec, key, ftype):
         v = emp.get(key) if key in EMP_USER_FIELDS else (details.get(sec) or {}).get(key)
@@ -22653,10 +22753,11 @@ def employee_profile_pdf(uid):
             return esc(fdate(str(v)))
         return esc(v).replace("\n", "<br/>")
 
-    def section_pairs(sec, lead=None):
+    def section_pairs(sec, lead=None, full_keys=()):
         pairs = list(lead or [])
         for key, label, ftype, _o in EMP_DETAIL_SECTIONS[sec]:
-            pairs.append((label, field_val(sec, key, ftype), ftype == "textarea"))
+            pairs.append((_FIELD_ICONS.get(key), label, field_val(sec, key, ftype),
+                          ftype == "textarea" or key in full_keys))
         return pairs
 
     def table(headers, rows, widths, right=(), center=(), status_cols=(), totals=None, empty="No records.", bold=(), total_w=None):
@@ -22715,26 +22816,34 @@ def employee_profile_pdf(uid):
         return t
 
     def stat_tiles(items, per_row=4):
-        """Small stat boxes: label on top, large value beneath, green accent edge."""
+        """Tinted stat cards: icon tile on the left, label and large value beside it.
+        items: (icon, label, value, tint)."""
         gap = 8
         w = (CW - gap * (per_row - 1)) / per_row
         out = []
         for start in range(0, len(items), per_row):
             chunk = items[start:start + per_row]
-            line, colw, cmds = [], [], [("VALIGN", (0, 0), (-1, -1), "TOP"),
-                                        ("TOPPADDING", (0, 0), (-1, -1), 7), ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
-                                        ("LEFTPADDING", (0, 0), (-1, -1), 10), ("RIGHTPADDING", (0, 0), (-1, -1), 6)]
-            for i, (label, value, color) in enumerate(chunk):
+            line, colw, cmds = [], [], [("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                                        ("TOPPADDING", (0, 0), (-1, -1), 8), ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+                                        ("LEFTPADDING", (0, 0), (-1, -1), 8), ("RIGHTPADDING", (0, 0), (-1, -1), 6)]
+            for i, (icon, label, value, tint) in enumerate(chunk):
+                bg, _tile, fg = _TINT[tint]
                 if i:
                     line.append("")
                     colw.append(gap)
-                line.append([Paragraph(esc(label).upper(), ps("tlb", fontName="Helvetica-Bold", fontSize=6.8, leading=8.5, textColor=MUTED)),
-                             Paragraph(f'<font color="{color}">{esc(value)}</font>',
-                                       ps("tvl", fontName="Helvetica-Bold", fontSize=12.5, leading=15))])
+                inner = Table([[icon_tile(icon, 24, tint),
+                                [Paragraph(esc(label), ps("tlb", fontSize=7.6, leading=9.5, textColor=colors.HexColor("#334155"))),
+                                 Paragraph(f'<font color="{fg if tint not in ("green",) else "#0F172A"}">{esc(value)}</font>',
+                                           ps("tvl", fontName="Helvetica-Bold", fontSize=12, leading=14.5))]]],
+                              colWidths=[30, w - 30 - 14])
+                inner.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                                           ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 0),
+                                           ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
+                line.append(inner)
                 colw.append(w)
                 c = i * 2
-                cmds += [("BACKGROUND", (c, 0), (c, 0), ZEBRA), ("BOX", (c, 0), (c, 0), 0.6, LINE),
-                         ("LINEBEFORE", (c, 0), (c, 0), 2.6, G_MID)]
+                cmds += [("BACKGROUND", (c, 0), (c, 0), colors.HexColor(bg)),
+                         ("BOX", (c, 0), (c, 0), 0.6, colors.HexColor(_tile))]
             t = Table([line], colWidths=colw, hAlign="LEFT")
             t.setStyle(TableStyle(cmds))
             if out:
@@ -22785,119 +22894,134 @@ def employee_profile_pdf(uid):
             return None
 
     # ════════════════ Header band ════════════════
-    bh = 1.1 * inch
+    bh = 1.0 * inch
     band = Drawing(CW, bh)
     band.add(Rect(0, 0, CW, bh, rx=6, ry=6, fillColor=G, strokeColor=None))
     band.add(Polygon([CW * 0.62, 0, CW - 6, 0, CW - 6, bh, CW * 0.48, bh], fillColor=G_MID, strokeColor=None))
     band.add(Polygon([CW * 0.80, 0, CW - 6, 0, CW - 6, bh, CW * 0.70, bh], fillColor=colors.HexColor("#22C55E"), strokeColor=None))
     band.add(Rect(CW - 10, 0, 10, bh, rx=6, ry=6, fillColor=colors.HexColor("#22C55E"), strokeColor=None))
-    band.add(String(16, bh - 24, (co.get("name") or "").upper(), fontName="Helvetica-Bold", fontSize=8.5,
+    band.add(String(16, bh - 22, (co.get("name") or "").upper(), fontName="Helvetica-Bold", fontSize=8.5,
                     fillColor=colors.HexColor("#BBF7D0")))
-    band.add(String(16, bh - 50, "EMPLOYEE PROFILE", fontName="Helvetica-Bold", fontSize=21, fillColor=colors.white))
-    band.add(String(16, 15, "Complete employee record  ·  personal, employment, banking, documents, pay & work history",
+    band.add(String(16, bh - 46, "EMPLOYEE PROFILE", fontName="Helvetica-Bold", fontSize=20, fillColor=colors.white))
+    band.add(String(16, 13, "Complete employee record including personal, employment, education, and other history.",
                     fontName="Helvetica", fontSize=8, fillColor=colors.HexColor("#DCFCE7")))
-    band.add(String(CW - 16, bh - 36, "Generated on", fontName="Helvetica", fontSize=8, fillColor=colors.white, textAnchor="end"))
-    band.add(String(CW - 16, bh - 53, datetime.now(COMPANY_TZ).strftime("%B %d, %Y"), fontName="Helvetica-Bold",
+    band.add(String(CW - 16, bh - 34, "Generated on", fontName="Helvetica", fontSize=8, fillColor=colors.white, textAnchor="end"))
+    band.add(String(CW - 16, bh - 51, datetime.now(COMPANY_TZ).strftime("%B %d, %Y"), fontName="Helvetica-Bold",
                     fontSize=11.5, fillColor=colors.white, textAnchor="end"))
     elems.append(band)
-    elems.append(Spacer(1, 12))
+    elems.append(Spacer(1, 10))
 
     # ════════════════ Identity card ════════════════
-    photo = stored_image(f"/employee_photos/{uid}", 1.05 * inch, 1.2 * inch) if details.get("photo_version") else None
+    photo = stored_image(f"/employee_photos/{uid}", 1.0 * inch, 1.15 * inch) if details.get("photo_version") else None
     if photo is None:
-        d = 1.0 * inch
+        d = 0.95 * inch
         photo = Drawing(d, d)
-        photo.add(Circle(d / 2, d / 2, d / 2, fillColor=colors.HexColor("#DCFCE7"), strokeColor=None))
+        photo.add(Rect(0, 0, d, d, rx=10, ry=10, fillColor=colors.HexColor("#DCFCE7"), strokeColor=None))
         photo.add(String(d / 2, d / 2 - d * 0.15, (data.get("name") or "?")[:1].upper(), fontName="Helvetica-Bold",
                          fontSize=d * 0.42, fillColor=G, textAnchor="middle"))
     designation = data.get("title") or (data.get("role") or "").title() or "—"
-    _b1, _b2 = badge(status, 7.8), badge((data.get("role") or "—").title(), 7.8)
-    pills = Table([[_b1, _b2]], colWidths=[_b1.width + 6, _b2.width + 6], hAlign="LEFT")
-    pills.setStyle(TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 5),
-                               ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
-    mid = [Paragraph(esc(data.get("name") or "—"), ps("nm", fontName="Helvetica-Bold", fontSize=16.5, leading=20)),
-           Paragraph(esc(designation), ps("dg", fontSize=10, leading=13, textColor=G)),
-           Spacer(1, 4),
-           Paragraph(f'<font color="#64748B">Employee ID</font>&nbsp;&nbsp;<b>{esc(data.get("emp_id"))}</b>'
-                     f'&nbsp;&nbsp;&nbsp;<font color="#64748B">Department</font>&nbsp;&nbsp;<b>{esc(data.get("dept"))}</b>',
-                     ps("idl", fontSize=8.6, leading=12)),
-           Spacer(1, 5), pills]
-    right_rows = [("Joining Date", fdate(data.get("joined_date") or data.get("hire_date"))),
-                  ("Tenure", extras["tenure_long"] or data.get("tenure_label") or "—"),
-                  ("Work Email", data.get("email") or "—"),
-                  ("Phone", data.get("phone") or "—")]
+    _st = badge(status, 7.6)
+    title_row = Table([[Paragraph(esc(designation), ps("dg", fontName="Helvetica-Bold", fontSize=10, leading=13)), _st]],
+                      colWidths=[min(2.6 * inch, stringWidth(designation, "Helvetica-Bold", 10) + 12), _st.width + 4],
+                      hAlign="LEFT")
+    title_row.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                                   ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 0),
+                                   ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
+
+    def id_item(icon, label, value, w):
+        t = Table([[icon_tile(icon, 18), [Paragraph(esc(label), ps("iil", fontSize=7, leading=9, textColor=MUTED)),
+                                          Paragraph(esc(value), ps("iiv", fontName="Helvetica-Bold", fontSize=8.4, leading=10.5))]]],
+                  colWidths=[24, w - 24])
+        t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                               ("RIGHTPADDING", (0, 0), (-1, -1), 2), ("TOPPADDING", (0, 0), (-1, -1), 0),
+                               ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
+        return t
+    mid_w = CW - 1.25 * inch - CW * 0.37
+    iw3 = (mid_w - 12) / 3
+    items = Table([[id_item("hash", "Employee ID", data.get("emp_id") or "—", iw3),
+                    id_item("building", "Department", data.get("dept") or "—", iw3),
+                    id_item("brief", "Designation", designation, iw3)]], colWidths=[iw3] * 3, hAlign="LEFT")
+    items.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                               ("RIGHTPADDING", (0, 0), (-1, -1), 4), ("TOPPADDING", (0, 0), (-1, -1), 0),
+                               ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
+    mid = [Paragraph(esc(data.get("name") or "—"), ps("nm", fontName="Helvetica-Bold", fontSize=18, leading=22)),
+           Spacer(1, 2), title_row, Spacer(1, 12), items]
+    right_pairs = [("calcheck", "Joining Date", esc(fdate(data.get("joined_date") or data.get("hire_date")))),
+                   ("hourglass", "Tenure", esc(extras["tenure_long"] or data.get("tenure_label") or "—")),
+                   ("mail", "Email", esc(data.get("email"))),
+                   ("tel", "Phone", esc(data.get("phone")))]
     if data.get("terminated_at"):
-        right_rows.append(("Terminated On", fdate(data.get("terminated_at"))))
-    rt = Table([[Paragraph(esc(k), s_lbl), Paragraph(esc(v), ps("rv", fontName="Helvetica-Bold", fontSize=8.4, leading=10.5))]
-                for k, v in right_rows], colWidths=[0.85 * inch, CW * 0.36 - 0.85 * inch - 10])
-    rt.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
-                            ("TOPPADDING", (0, 0), (-1, -1), 2.5), ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
-                            ("LINEBELOW", (0, 0), (-1, -2), 0.4, LINE)]))
-    idc = Table([[photo, mid, rt]], colWidths=[1.3 * inch, CW - 1.3 * inch - CW * 0.36, CW * 0.36])
+        right_pairs.append(("calx", "Terminated", esc(fdate(data.get("terminated_at")))))
+    right = kv_rows(right_pairs, width=CW * 0.37 - 18, cols=1, boxed=False, label_frac=0.36)
+    idc = Table([[photo, mid, right]], colWidths=[1.25 * inch, mid_w, CW * 0.37])
     idc.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("ALIGN", (0, 0), (0, 0), "CENTER"),
-        ("BOX", (0, 0), (-1, -1), 0.8, LINE), ("BACKGROUND", (0, 0), (-1, -1), colors.white),
+        ("BOX", (0, 0), (-1, -1), 0.8, LINE), ("ROUNDEDCORNERS", [6, 6, 6, 6]),
         ("LINEBEFORE", (2, 0), (2, 0), 0.6, LINE),
-        ("TOPPADDING", (0, 0), (-1, -1), 11), ("BOTTOMPADDING", (0, 0), (-1, -1), 11),
-        ("LEFTPADDING", (0, 0), (-1, -1), 12), ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+        ("TOPPADDING", (0, 0), (-1, -1), 10), ("BOTTOMPADDING", (0, 0), (-1, -1), 10),
+        ("LEFTPADDING", (0, 0), (-1, -1), 10), ("RIGHTPADDING", (0, 0), (-1, -1), 8),
     ]))
     elems.append(idc)
     elems.append(Spacer(1, 10))
 
     # ════════════════ Employee overview tiles ════════════════
     elems.append(stat_tiles([
-        ("Tenure", data.get("tenure_label") or "—", "#0F172A"),
-        ("Total Salary", money(data["total_salary_paid"]), "#15803D"),
-        ("Total Benefits", money(data["total_benefits"]), "#2563EB"),
-        ("Total Advance", money(data["total_advance"]), "#7C3AED"),
-        ("Advance Due", money(data["advance_balance"]), "#D97706" if _safe_float(data["advance_balance"]) > 0 else "#0F172A"),
-        ("Projects", str(data["projects_worked"]), "#0F172A"),
-        ("Total Hours", num(data["total_hours"]), "#0F172A"),
-        ("Leave Taken", f'{num(data["leave_taken_days"])} days', "#0F172A"),
+        ("hourglass", "Tenure", data.get("tenure_label") or "—", "green"),
+        ("wallet", "Total Salary", money(data["total_salary_paid"]), "teal"),
+        ("db", "Total Benefits", money(data["total_benefits"]), "blue"),
+        ("layers", "Total Advance", money(data["total_advance"]), "purple"),
+        ("clock", "Advance Due", money(data["advance_balance"]), "amber"),
+        ("folder", "Projects", str(data["projects_worked"]), "green"),
+        ("history", "Total Hours", num(data["total_hours"]), "blue"),
+        ("cal2", "Leave Taken", f'{num(data["leave_taken_days"])} days', "pink"),
     ]))
 
     # ════════════════ 1. Personal Information ════════════════
-    section("Personal Information")
-    sig = stored_image(f"/employee_signatures/{uid}", 1.9 * inch, 0.7 * inch) if details.get("signature_version") else None
-    personal_grid = kv_grid(section_pairs("personal", [("Full Name", esc(data.get("name")))]), width=CW - 2.25 * inch - 10)
-    sig_box = Table([[Paragraph("SIGNATURE", ps("sgl", fontName="Helvetica-Bold", fontSize=7.2, textColor=MUTED, alignment=TA_CENTER))],
+    section("Personal Information", "person")
+    sig_w = 1.85 * inch
+    sig = stored_image(f"/employee_signatures/{uid}", sig_w - 24, 0.62 * inch) if details.get("signature_version") else None
+    personal_grid = kv_rows(section_pairs("personal", [("person", "Full Name", esc(data.get("name")))]),
+                            width=CW - sig_w - 10, label_frac=0.4)
+    sig_box = Table([[Paragraph(I("pen", "#15803D", 9) + "&nbsp;&nbsp;Signature",
+                                ps("sgl", fontName="Helvetica-Bold", fontSize=8.4, textColor=G_DARK, alignment=TA_CENTER))],
                      [sig or Paragraph("No signature added", s_empty)],
-                     [Paragraph(esc(data.get("name")), ps("sgn", fontSize=7.6, textColor=MUTED, alignment=TA_CENTER))]],
-                    colWidths=[2.25 * inch], rowHeights=[None, 0.95 * inch, None])
-    sig_box.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 0.6, LINE), ("BACKGROUND", (0, 0), (-1, -1), ZEBRA),
+                     [Paragraph(esc(data.get("name")), ps("sgn", fontName="Helvetica-Bold", fontSize=8, alignment=TA_CENTER))]],
+                    colWidths=[sig_w], rowHeights=[None, 0.85 * inch, None])
+    sig_box.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 0.6, LINE), ("ROUNDEDCORNERS", [4, 4, 4, 4]),
+                                 ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#ECFDF3")),
                                  ("ALIGN", (0, 0), (-1, -1), "CENTER"), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                                 ("LINEABOVE", (0, 2), (-1, 2), 0.6, MUTED),
-                                 ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
-    pt = Table([[personal_grid, sig_box]], colWidths=[CW - 2.25 * inch, 2.25 * inch])
+                                 ("LINEABOVE", (0, 2), (-1, 2), 0.6, LINE),
+                                 ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5)]))
+    pt = Table([[personal_grid, sig_box]], colWidths=[CW - sig_w, sig_w])
     pt.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
                             ("RIGHTPADDING", (0, 0), (0, 0), 10), ("RIGHTPADDING", (1, 0), (1, 0), 0),
                             ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
     elems.append(pt)
-    elems.append(Spacer(1, 10))
-    elems.append(KeepTogether([subhead("Contact & Address"), Spacer(1, 6),
-                               kv_grid(section_pairs("contact", [("Work Email", esc(data.get("email")))]))]))
+    elems.append(Spacer(1, 8))
+    elems.append(KeepTogether([subhead("Contact & Address", icon="geo"), Spacer(1, 5),
+                               kv_rows(section_pairs("contact", [("mail", "Work Email", esc(data.get("email")))]))]))
 
     # ════════════════ 2. Employment ════════════════
-    section("Employment", "Managed by admin")
-    elems.append(kv_grid(section_pairs("employment")))
-    elems.append(Spacer(1, 10))
-    acct = [("Status", esc(status)), ("System Role", esc((data.get("role") or "").title() or "—")),
-            ("Login Email", esc(data.get("email"))), ("Tenure", esc(extras["tenure_long"] or data.get("tenure_label"))),
-            ("Profile Created", esc(fdate(data.get("account_created"))))]
+    section("Employment", "brief", "Managed by Admin")
+    elems.append(kv_rows(section_pairs("employment"), icons=False))
+    elems.append(Spacer(1, 8))
+    acct = [(None, "Status", esc(status)), (None, "System Role", esc((data.get("role") or "").title() or "—")),
+            (None, "Login Email", esc(data.get("email"))), (None, "Tenure", esc(extras["tenure_long"] or data.get("tenure_label"))),
+            (None, "Profile Created", esc(fdate(data.get("account_created"))))]
     if data.get("terminated_at"):
-        acct += [("Terminated On", esc(fdate(data.get("terminated_at")))), ("Reason", esc(data.get("termination_reason")))]
-    elems.append(KeepTogether([subhead("Account & Status"), Spacer(1, 6), kv_grid(acct)]))
+        acct += [(None, "Terminated On", esc(fdate(data.get("terminated_at")))), (None, "Reason", esc(data.get("termination_reason")))]
+    elems.append(KeepTogether([subhead("Account & Status", icon="shield"), Spacer(1, 5), kv_rows(acct, icons=False)]))
 
     # ════════════════ 3. Family & Emergency ════════════════
-    section("Family & Emergency Contact")
-    elems.append(kv_grid(section_pairs("family")))
+    section("Family & Emergency Contact", "people")
+    elems.append(kv_rows(section_pairs("family"), icons=False, label_frac=0.47))
 
     # ════════════════ 4. Education & Experience ════════════════
     edu = [r for r in (details.get("education") or []) if isinstance(r, dict) and any(r.values())]
     exp = [r for r in (details.get("experience") or []) if isinstance(r, dict) and any(r.values())]
-    section("Education & Experience",
+    section("Education & Experience", "grad",
             f"Total experience: {extras['total_experience']}" if extras["total_experience"] else None)
-    elems.append(subhead("Education", f"{len(edu)} record{'s' if len(edu) != 1 else ''}"))
+    elems.append(subhead("Education", icon="grad", note=f"{len(edu)} record{'s' if len(edu) != 1 else ''}"))
     elems.append(Spacer(1, 6))
     elems.append(table(["#", "Degree / Level", "Group / Major", "Institution", "Board / State", "Country", "Year", "Result"],
                        [[str(i), r.get("degree"), r.get("major"), r.get("institution"), r.get("board"), r.get("country"),
@@ -22906,7 +23030,7 @@ def employee_profile_pdf(uid):
                        [0.3, 1.2, 1.1, 1.7, 1.0, 0.9, 0.55, 0.95], center={0, 6}, bold={1},
                        empty="No education added."))
     elems.append(Spacer(1, 12))
-    elems.append(subhead("Work Experience", f"{len(exp)} record{'s' if len(exp) != 1 else ''}"))
+    elems.append(subhead("Work Experience", icon="brief", note=f"{len(exp)} record{'s' if len(exp) != 1 else ''}"))
     elems.append(Spacer(1, 6))
     if exp:
         exp_rows = []
@@ -22947,12 +23071,13 @@ def employee_profile_pdf(uid):
         elems.append(table(["#"], [], [1], empty="No work experience added."))
 
     # ════════════════ 5. Banking ════════════════
-    section("Banking & Payment", "Confidential")
+    elems.append(CondPageBreak(4.2 * inch))   # keep the banking tab on one page
+    section("Banking & Payment", "bank", "Confidential")
     elems.append(stat_tiles([
-        ("Last Salary Payment", money(data.get("last_salary_payment") or 0), "#0F172A"),
-        ("Pay Type", data.get("last_salary_type") or data.get("salary_type") or "—", "#0F172A"),
-        ("Total Salary Paid", money(data["total_salary_paid"]), "#15803D"),
-        ("Commission Rate", f'{data.get("commission_rate") or 0}%', "#0F172A"),
+        ("cash", "Last Salary Payment", money(data.get("last_salary_payment") or 0), "green"),
+        ("receipt", "Pay Type", data.get("last_salary_type") or data.get("salary_type") or "—", "blue"),
+        ("stack", "Total Salary Paid", money(data["total_salary_paid"]), "teal"),
+        ("chart", "Commission Rate", f'{data.get("commission_rate") or 0}%', "purple"),
     ]))
     if data.get("last_salary_date"):
         elems.append(Spacer(1, 3))
@@ -22960,14 +23085,16 @@ def employee_profile_pdf(uid):
     elems.append(Spacer(1, 10))
     half = (CW - 12) / 2
     elems.append(side_by_side(
-        [subhead("Bank Information", width=half), Spacer(1, 6), kv_grid(section_pairs("banking"), width=half, cols=1)],
-        [subhead("Digital Payment Information", width=half), Spacer(1, 6), kv_grid(section_pairs("digital_payment"), width=half, cols=1)]))
+        [subhead("Bank Information", width=half, icon="bank"), Spacer(1, 5),
+         kv_rows(section_pairs("banking"), width=half, cols=1, label_frac=0.42)],
+        [subhead("Digital Payment Information", width=half, icon="phone"), Spacer(1, 5),
+         kv_rows(section_pairs("digital_payment"), width=half, cols=1, label_frac=0.42)]))
 
     # ════════════════ 6. Documents ════════════════
     n_files = len(documents) + (1 if details.get("photo_version") else 0) + (1 if details.get("signature_version") else 0)
     have_req = sum(1 for c in EMP_DOC_REQUIRED if doc_have.get(c))
-    section("Documents", f"{have_req} of {len(EMP_DOC_REQUIRED)} required  ·  {n_files} file{'s' if n_files != 1 else ''}")
-    elems.append(subhead("Required Documents Checklist"))
+    section("Documents", "file", f"{have_req} of {len(EMP_DOC_REQUIRED)} required  ·  {n_files} file{'s' if n_files != 1 else ''}")
+    elems.append(subhead("Required Documents Checklist", icon="list"))
     elems.append(Spacer(1, 6))
     chk = []
     for c in EMP_DOC_REQUIRED:
@@ -22981,7 +23108,7 @@ def employee_profile_pdf(uid):
         return table(["Document", "Status", "Files"], part, [2.3, 0.9, 0.6], status_cols={1}, center={2}, total_w=cw2)
     elems.append(side_by_side(_chk_tbl(chk[:hcut]), _chk_tbl(chk[hcut:])))
     elems.append(Spacer(1, 12))
-    elems.append(subhead("Uploaded Documents", f"{n_files} file{'s' if n_files != 1 else ''}"))
+    elems.append(subhead("Uploaded Documents", icon="file", note=f"{n_files} file{'s' if n_files != 1 else ''}"))
     elems.append(Spacer(1, 6))
     drows = []
     if details.get("photo_version"):
@@ -23000,11 +23127,11 @@ def employee_profile_pdf(uid):
                        [1.4, 1.4, 1.6, 0.95, 0.95, 1.2], bold={0}, empty="No documents uploaded."))
 
     # ════════════════ 7. Work & Pay Overview ════════════════
-    section("Work & Pay Overview")
+    section("Work & Pay Overview", "coin")
     elems.append(stat_tiles([
-        ("Total Cost to Company", money(data["total_cost_to_company"]), "#15803D"),
-        ("Hours Contribution", f'{num(data["total_hours"])} hrs', "#2563EB"),
-        ("Commission Rate", f'{data.get("commission_rate") or 0}%', "#7C3AED"),
+        ("db", "Total Cost to Company", money(data["total_cost_to_company"]), "green"),
+        ("clock", "Hours Contribution", f'{num(data["total_hours"])} hrs', "blue"),
+        ("chart", "Commission Rate", f'{data.get("commission_rate") or 0}%', "purple"),
     ], per_row=3))
     elems.append(Spacer(1, 3))
     elems.append(Paragraph(
@@ -23040,10 +23167,15 @@ def employee_profile_pdf(uid):
                               ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
     elems.append(trio)
 
+    _HIST_ICONS = {"Payroll History": "receipt", "Projects Worked": "folder", "Advances": "wallet",
+                   "Timesheets": "history", "Time Off Requests": "cal2", "Employee Expenses": "stack",
+                   "Medical Claims": "pulse", "Performance Reviews": "star"}
+
     def history(title, headers, rows, widths, **kw):
+        icon = _HIST_ICONS.get(title)
         elems.append(CondPageBreak(1.4 * inch))
         elems.append(Spacer(1, 14))
-        elems.append(subhead(title, f"{len(rows)} record{'s' if len(rows) != 1 else ''}"))
+        elems.append(subhead(title, icon=icon, note=f"{len(rows)} record{'s' if len(rows) != 1 else ''}"))
         elems.append(Spacer(1, 6))
         elems.append(table(headers, rows, widths, **kw))
 
