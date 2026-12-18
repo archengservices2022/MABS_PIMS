@@ -22505,7 +22505,7 @@ def employee_profile_pdf(uid):
     buf = _io.BytesIO()
     doc = BaseDocTemplate(buf, pagesize=A4, leftMargin=M, rightMargin=M, topMargin=TOP, bottomMargin=BOTTOM,
                           title=f"Employee Profile - {data.get('name') or ''}", author=co.get("name", ""))
-    TOP_FIRST = M   # page 1 has no running header, so the banner sits right at the margin
+    TOP_FIRST = 0   # page 1 has no running header, so the banner starts at the very top
     _fpad = dict(leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
     doc.addPageTemplates([PageTemplate(id="first", frames=[Frame(M, BOTTOM, CW, PH - TOP_FIRST - BOTTOM, id="f1", **_fpad)]),
                           PageTemplate(id="later", frames=[Frame(M, BOTTOM, CW, PH - TOP - BOTTOM, id="f2", **_fpad)])])
