@@ -22188,8 +22188,10 @@ def employee_photo(uid):
     except Exception:
         abort(404)
     from flask import Response as _Resp
-    return _Resp(content, mimetype=rec.get("mime", "image/jpeg"),
-                 headers={"Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff"})
+    hdrs = {"Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff"}
+    if request.args.get("download"):
+        hdrs["Content-Disposition"] = 'attachment; filename="profile_photo.jpg"'
+    return _Resp(content, mimetype=rec.get("mime", "image/jpeg"), headers=hdrs)
 
 
 @app.route("/employee_profile/<uid>/photo", methods=["POST"])
@@ -22239,8 +22241,10 @@ def employee_signature(uid):
     except Exception:
         abort(404)
     from flask import Response as _Resp
-    return _Resp(content, mimetype="image/png",
-                 headers={"Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff"})
+    hdrs = {"Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff"}
+    if request.args.get("download"):
+        hdrs["Content-Disposition"] = 'attachment; filename="digital_signature.png"'
+    return _Resp(content, mimetype="image/png", headers=hdrs)
 
 
 @app.route("/employee_profile/<uid>/signature", methods=["POST"])

@@ -479,6 +479,11 @@
 .ep-rico.fr { background:#ede9fe; color:#6d28d9; }
 .ep-rico.ct { background:#fef3c7; color:#b45309; }
 .ep-rico.pt { background:#fce7f3; color:#be185d; }
+
+.ep-doc-thumb { width:34px; height:34px; border-radius:8px; overflow:hidden; flex-shrink:0; border:1px solid #e2e8f0; background:#f8fafc; display:inline-flex; align-items:center; justify-content:center; }
+.ep-doc-thumb img { width:100%; height:100%; object-fit:cover; }
+.ep-doc-thumb.sig { background:#fff; }
+.ep-doc-thumb.sig img { object-fit:contain; padding:2px; }
 </style>
 
 {# ── helpers ─────────────────────────────────────────────────────────────── #}
@@ -704,7 +709,11 @@
       <div class="ep-tab" data-tab="family"><i class="bi bi-people-fill"></i>Family &amp; Emergency</div>
       <div class="ep-tab" data-tab="education"><i class="bi bi-mortarboard-fill"></i>Education &amp; Experience</div>
       <div class="ep-tab" data-tab="banking"><i class="bi bi-bank"></i>Banking</div>
-      <div class="ep-tab" data-tab="documents"><i class="bi bi-file-earmark-text-fill"></i>Documents{% if documents %} ({{ documents|length }}){% endif %}</div>
+      {% set _pics = [] %}
+      {% if photo_version %}{% set _ = _pics.append({'cat': 'Profile Photograph', 'title': 'Profile Photograph', 'file': 'profile_photo.jpg', 'url': url_for('employee_photo', uid=uid) ~ '?v=' ~ photo_version, 'ts': photo_version|string}) %}{% endif %}
+      {% if signature_version %}{% set _ = _pics.append({'cat': 'Digital Signature', 'title': 'Digital Signature', 'file': 'digital_signature.png', 'url': url_for('employee_signature', uid=uid) ~ '?v=' ~ signature_version, 'ts': signature_version|string}) %}{% endif %}
+      {% set _ndocs = documents|length + _pics|length %}
+      <div class="ep-tab" data-tab="documents"><i class="bi bi-file-earmark-text-fill"></i>Documents{% if _ndocs %} ({{ _ndocs }}){% endif %}</div>
       <div class="ep-tab" data-tab="overview"><i class="bi bi-coin"></i>Work &amp; Pay Overview</div>
     </div>
 
@@ -871,7 +880,7 @@
               <span class="st"><i class="bi {{ 'bi-check-circle-fill' if _n else ('bi-dash-circle' if c in doc_optional else 'bi-x-circle') }}"></i></span>
               <span class="nm">{{ c }}{% if c in doc_optional %} <span class="ep-opt">Optional</span>{% endif %}</span>
               <span class="ac no-print">
-                {% if _n and c not in ('Profile Photograph', 'Digital Signature') %}<button type="button" class="ep-check-btn ghost" onclick="epShowDocs({{ c | tojson | forceescape }})">{{ _n }} file{{ '' if _n == 1 else 's' }}</button>{% elif _n %}<span class="ep-check-done">Added</span>{% endif %}
+                {% if _n and c not in ('Profile Photograph', 'Digital Signature') %}<button type="button" class="ep-check-btn ghost" onclick="epShowDocs({{ c | tojson | forceescape }})">{{ _n }} file{{ '' if _n == 1 else 's' }}</button>{% elif _n %}<a class="ep-check-btn ghost" href="{{ (url_for('employee_photo', uid=uid) ~ '?v=' ~ photo_version) if c == 'Profile Photograph' else (url_for('employee_signature', uid=uid) ~ '?v=' ~ signature_version) }}" target="_blank" style="text-decoration:none;"><i class="bi bi-eye"></i> View</a>{% endif %}
                 {% if can_edit.get('documents') %}
                   {% if c == 'Profile Photograph' %}<button type="button" class="ep-check-btn" onclick="document.getElementById('epPhotoInput') && document.getElementById('epPhotoInput').click()">{{ 'Change' if _n else 'Upload' }}</button>
                   {% elif c == 'Digital Signature' %}<button type="button" class="ep-check-btn" onclick="epOpenTab('personal'); epOpenSignPad && epOpenSignPad()">{{ 'Change' if _n else 'Add' }}</button>
@@ -886,7 +895,7 @@
       <div class="ep-section">
         <div class="ep-sec-head">
           <span class="ep-sec-icon"><i class="bi bi-folder-fill"></i></span>
-          <span class="ep-sec-title">Documents <span class="ep-sec-note">· {{ documents|length }} file{{ '' if documents|length == 1 else 's' }}</span></span>
+          <span class="ep-sec-title">Documents <span class="ep-sec-note">· {{ _ndocs }} file{{ '' if _ndocs == 1 else 's' }}</span></span>
         </div>
         <div class="ep-sec-body">
           {% if can_edit.get('documents') %}
@@ -909,8 +918,8 @@
           </form>
           {% endif %}
 
-          {% if documents %}
-          {% set _cats = documents | map(attribute='category') | unique | list %}
+          {% if documents or _pics %}
+          {% set _cats = (_pics | map(attribute='cat') | list) + (documents | map(attribute='category') | unique | list) %}
           {% if _cats|length > 1 %}
           <div class="ep-doc-filter no-print">
             <button type="button" class="active" data-cat="">All</button>
@@ -921,6 +930,25 @@
           <table class="ep-docs">
             <thead><tr><th>Document</th><th>Category</th><th>Uploaded</th><th class="text-end no-print">Actions</th></tr></thead>
             <tbody>
+            {% for p in _pics %}
+            <tr data-cat="{{ p.cat }}">
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <a class="ep-doc-thumb {{ 'sig' if p.cat == 'Digital Signature' else '' }}" href="{{ p.url }}" target="_blank" title="Open"><img src="{{ p.url }}" alt="{{ p.title }}"></a>
+                  <div>
+                    <div class="ep-doc-title">{{ p.title }}</div>
+                    <div class="ep-doc-meta">{{ p.file }} · from the profile</div>
+                  </div>
+                </div>
+              </td>
+              <td><span class="ep-cat">{{ p.cat }}</span></td>
+              <td><div style="font-size:12.5px;">{{ (p.ts[:4] ~ '-' ~ p.ts[4:6] ~ '-' ~ p.ts[6:8]) | format_date if (p.ts|length) >= 8 and p.ts[:8].isdigit() else '—' }}</div><div class="ep-doc-meta">Profile</div></td>
+              <td class="text-end ep-doc-actions no-print" style="white-space:nowrap;">
+                <a href="{{ p.url }}" target="_blank" title="Open"><i class="bi bi-eye"></i></a>
+                <a href="{{ p.url }}&download=1" title="Download"><i class="bi bi-download"></i></a>
+              </td>
+            </tr>
+            {% endfor %}
             {% for d in documents %}
             {% set _m = (d.get('mime') or '')|lower %}{% set _fn = (d.get('filename') or '')|lower %}
             {% set _kind = 'pdf' if 'pdf' in _m else ('img' if _m.startswith('image/') else ('doc' if (_fn.endswith('.doc') or _fn.endswith('.docx')) else ('xls' if (_fn.endswith('.xls') or _fn.endswith('.xlsx') or _fn.endswith('.csv')) else 'other'))) %}
