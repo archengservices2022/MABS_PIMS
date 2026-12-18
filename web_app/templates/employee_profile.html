@@ -891,19 +891,19 @@
         <div class="ep-sec-body">
           {% if can_edit.get('documents') %}
           <form class="ep-upload mb-3 no-print" id="epDocForm" onsubmit="return epUploadDoc(event)">
-            <div class="ep-fgrid" style="grid-template-columns:2fr 1.3fr 1fr;">
+            <div class="ep-fgrid" style="grid-template-columns:1.4fr 1fr;">
               <div><label>Document Title</label><input class="form-control form-control-sm" name="title" id="epDocTitle" placeholder="e.g. Signed appointment letter"></div>
               <div><label>Category</label>
                 <select class="form-select form-select-sm" name="category" id="epDocCat">
                   {% for g, cats in doc_groups %}<optgroup label="{{ g }}">{% for c in cats %}<option value="{{ c }}" {% if c == 'CV / Resume' %}selected{% endif %}>{{ c }}</option>{% endfor %}</optgroup>{% endfor %}
                 </select></div>
-              <div><label>Expiry Date <span style="font-weight:400;color:#94a3b8;">(optional)</span></label><input class="form-control form-control-sm" type="date" name="expiry_date"></div>
-              <div style="grid-column:1/3;"><label>File <span style="font-weight:400;color:#94a3b8;">(PDF, image, Word or Excel · max {{ doc_max_mb }} MB)</span></label>
+              <div><label>File <span style="font-weight:400;color:#94a3b8;">(PDF, image, Word or Excel · max {{ doc_max_mb }} MB)</span></label>
                 <input class="form-control form-control-sm" type="file" name="file" id="epDocFile" required accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.heic,.doc,.docx,.xls,.xlsx,.csv"></div>
               <div><label>Notes <span style="font-weight:400;color:#94a3b8;">(optional)</span></label><input class="form-control form-control-sm" name="notes"></div>
             </div>
             <div class="ep-form-actions" style="border:none;padding-top:4px;margin-top:10px;">
               <span class="ep-msg"></span>
+              <button type="button" class="btn-ep-outline" onclick="epCancelDoc()">Cancel</button>
               <button type="submit" class="btn-ep"><i class="bi bi-cloud-arrow-up-fill"></i> Upload Document</button>
             </div>
           </form>
@@ -919,7 +919,7 @@
           {% endif %}
           <div class="table-responsive">
           <table class="ep-docs">
-            <thead><tr><th>Document</th><th>Category</th><th>Expiry</th><th>Uploaded</th><th class="text-end no-print">Actions</th></tr></thead>
+            <thead><tr><th>Document</th><th>Category</th><th>Uploaded</th><th class="text-end no-print">Actions</th></tr></thead>
             <tbody>
             {% for d in documents %}
             {% set _m = (d.get('mime') or '')|lower %}{% set _fn = (d.get('filename') or '')|lower %}
@@ -935,7 +935,6 @@
                 </div>
               </td>
               <td><span class="ep-cat">{{ d.get('category') or 'Other' }}</span></td>
-              <td>{% if d.get('expiry_date') %}<span class="ep-exp ok" data-expiry="{{ d.get('expiry_date') }}">{{ d.get('expiry_date') | format_date }}</span>{% else %}<span class="text-muted">—</span>{% endif %}</td>
               <td><div style="font-size:12.5px;"><span class="js-local-date" data-ts="{{ d.get('uploaded_at') }}">{{ (d.get('uploaded_at') or '')[:10] | format_date }}</span></div><div class="ep-doc-meta">{{ d.get('uploaded_by') or '' }}</div></td>
               <td class="text-end ep-doc-actions no-print" style="white-space:nowrap;">
                 <a href="{{ url_for('employee_document_file', uid=uid, doc_id=d.id) }}" target="_blank" title="Open"><i class="bi bi-eye"></i></a>
@@ -1803,6 +1802,11 @@
     post(BASE + '/documents/' + id + '/delete', {}).then(function (d) {
       if (d && d.ok) reloadOn('documents'); else { btn.disabled = false; alert((d && d.error) || 'Could not delete.'); }
     });
+  };
+  window.epCancelDoc = function () {
+    var f = document.getElementById('epDocForm'); if (!f) return;
+    f.reset();
+    var m = f.querySelector('.ep-msg'); if (m) { m.textContent = ''; m.className = 'ep-msg'; }
   };
   window.epPickDoc = function (cat) {
     var sel = document.getElementById('epDocCat'), t = document.getElementById('epDocTitle'), f = document.getElementById('epDocFile');
