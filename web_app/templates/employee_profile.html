@@ -578,7 +578,6 @@
         <input type="file" id="epPhotoInput" accept="image/*" hidden onchange="epUploadPhoto(this)">
         {% endif %}
       </div>
-      <span class="ep-status {{ 'terminated' if _status == 'Terminated' else 'active' }}"><span class="dot"></span>{{ _status }}</span>
       <div class="ep-name" data-bind="full_name">{{ name or '—' }}</div>
       <div class="ep-empid" data-bind="emp_id">{{ emp_id }}</div>
       <div class="ep-desig" data-bind="title">{{ title or role|capitalize or '—' }}</div>
