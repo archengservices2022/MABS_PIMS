@@ -1071,6 +1071,7 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
 
     <!-- Documents -->
     <div class="ep-pane" data-pane="documents">
+    {% if can_edit.get('documents') %}<input type="file" id="epDocSignInput" accept="image/*" hidden onchange="epDocUploadSign(this)">{% endif %}
       {% set _req = doc_required | reject('in', doc_optional) | list %}
       {% set _done = _req | select('in', doc_have) | list %}
       <div class="ep-section ep-checklist">
@@ -1098,7 +1099,7 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
                   <a class="btn btn-xs btn-outline-teal" href="{{ _vu }}&download=1" title="Download"><i class="bi bi-download"></i></a>
                 {% elif can_edit.get('documents') %}
                   {% if c == 'Profile Photograph' %}<button type="button" class="ep-check-up" onclick="document.getElementById('epPhotoInput').click()"><i class="bi bi-upload"></i> Upload</button>
-                  {% elif c == 'Digital Signature' %}<button type="button" class="ep-check-up" onclick="epOpenTab('personal'); epOpenSignPad()"><i class="bi bi-pen"></i> Add</button>
+                  {% elif c == 'Digital Signature' %}<button type="button" class="ep-check-up" onclick="document.getElementById('epDocSignInput').click()"><i class="bi bi-upload"></i> Upload</button>
                   {% else %}<button type="button" class="ep-check-up" onclick="epPickDoc({{ c | tojson | forceescape }})"><i class="bi bi-upload"></i> Upload</button>{% endif %}
                 {% endif %}
               </span>
@@ -1617,7 +1618,7 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
               <a class="btn btn-xs btn-outline-primary" href="{{ p.url }}" target="_blank" title="View"><i class="bi bi-eye"></i></a>
               <a class="btn btn-xs btn-outline-teal" href="{{ p.url }}&download=1" title="Download"><i class="bi bi-download"></i></a>
               {% if can_edit.get('documents') %}
-              {% if p.cat == 'Digital Signature' %}<button type="button" class="btn btn-xs btn-outline-secondary" title="Change" onclick="epOpenTab('personal'); epOpenSignPad()"><i class="bi bi-pencil"></i></button>
+              {% if p.cat == 'Digital Signature' %}<button type="button" class="btn btn-xs btn-outline-secondary" title="Change" onclick="document.getElementById('epDocSignInput').click()"><i class="bi bi-pencil"></i></button>
               {% else %}<button type="button" class="btn btn-xs btn-outline-secondary" title="Change" onclick="document.getElementById('epPhotoInput').click()"><i class="bi bi-pencil"></i></button>{% endif %}
               <button type="button" class="btn btn-xs btn-outline-danger" title="Delete" onclick="epDeletePic('{{ 'signature' if p.cat == 'Digital Signature' else 'photo' }}', this)"><i class="bi bi-trash"></i></button>
               {% endif %}
@@ -2232,6 +2233,14 @@ a.ep-ov-fcard:hover { box-shadow:0 6px 16px rgba(15,23,42,.09); color:#0f172a; }
       if (d && d.ok) { showSign(true); toast('Signature saved'); if (done) done(true); }
       else { if (done) done(false, (d && d.error)); else epAlert((d && d.error) || 'Could not save the signature.'); }
     }).catch(function () { if (done) done(false, 'Network error. Please try again.'); else epAlert('Network error. Please try again.'); });
+  };
+  // Documents tab: upload a signature image file, then reload so the list shows it
+  window.epDocUploadSign = function (input) {
+    var f = input.files && input.files[0]; input.value = '';
+    if (!f) return;
+    epUploadSign(f, function (ok, err) {
+      if (ok) reloadOn('documents'); else epAlert(err || 'Could not save the signature.');
+    });
   };
   window.epDeletePic = function (kind, btn) {
     var photo = kind === 'photo';
