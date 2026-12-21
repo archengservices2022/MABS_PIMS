@@ -77,7 +77,10 @@ FIREBASE_DB_URL  = os.environ.get("FIREBASE_DB_URL",  _project_config["db_url"])
 # Which company this server is, from the database it uses (some servers set only
 # FIREBASE_DB_URL), falling back to FIREBASE_PROJECT.
 _DEPLOYMENT = next((k for k, v in _FIREBASE_CONFIG.items()
-                    if v["db_url"].rstrip("/") == (FIREBASE_DB_URL or "").rstrip("/")),
+                    # match on the database id (e.g. "invoice-7fe93"), so a trailing slash
+                    # or another URL form for the same database still counts
+                    if v["db_url"].split("//")[-1].split("-default-rtdb")[0].split(".")[0].lower()
+                       in (FIREBASE_DB_URL or "").lower()),
                    FIREBASE_PROJECT)
 # Prefix for new project numbers: "ARCH-202607101" on the Arch deployment,
 # "MABS-202607101" everywhere else.
