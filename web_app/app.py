@@ -71,6 +71,10 @@ _FIREBASE_CONFIG = {
 }
 
 _project_config = _FIREBASE_CONFIG.get(FIREBASE_PROJECT, _FIREBASE_CONFIG["mabs"])
+
+# Prefix for new project numbers: "ARCH-202607101" on the Arch deployment,
+# "MABS-202607101" everywhere else.
+PROJECT_NUMBER_PREFIX = "ARCH" if FIREBASE_PROJECT == "arch" else "MABS"
 FIREBASE_API_KEY = os.environ.get("FIREBASE_API_KEY", _project_config["api_key"])
 FIREBASE_DB_URL  = os.environ.get("FIREBASE_DB_URL",  _project_config["db_url"])
 
@@ -1848,6 +1852,7 @@ def inject_globals():
 
     return {
         "user_name":   session.get("user_name", ""),
+        "project_prefix": PROJECT_NUMBER_PREFIX,
         "user_email":  session.get("user_email", ""),
         "user_role":   role,
         "user_uid":    uid,
@@ -12445,8 +12450,8 @@ def commission_detail(salesperson_name):
     # Sort by project_number: descending by year-month, descending by sequence
     # Example: MABS-202608101, MABS-202512120, MABS-202512118, MABS-202512117...
     def sort_project_number(project_number):
-        # Extract number part after "MABS-"
-        num = project_number.replace("MABS-", "").strip()
+        # Extract number part after the "MABS-" / "ARCH-" prefix
+        num = re.sub(r"^[A-Za-z]+-", "", (project_number or "").strip())
         if len(num) >= 6:
             year_month = num[:6]  # YYYYMM
             sequence = num[6:]     # remaining digits
@@ -12518,8 +12523,8 @@ def api_commission_pay():
     # Sort by project_number: OLDEST FIRST for payment allocation
     # Reverse of display order: oldest year-month first, then oldest sequence first
     def sort_project_number(project_number):
-        # Extract number part after "MABS-"
-        num = project_number.replace("MABS-", "").strip()
+        # Extract number part after the "MABS-" / "ARCH-" prefix
+        num = re.sub(r"^[A-Za-z]+-", "", (project_number or "").strip())
         if len(num) >= 6:
             year_month = num[:6]  # YYYYMM
             sequence = num[6:]     # remaining digits
@@ -18589,8 +18594,8 @@ def financial():
 
     # Sort by project number: descending by year-month, descending by sequence
     def sort_project_number(project_number):
-        # Extract number part after "MABS-"
-        num = project_number.replace("MABS-", "").strip()
+        # Extract number part after the "MABS-" / "ARCH-" prefix
+        num = re.sub(r"^[A-Za-z]+-", "", (project_number or "").strip())
         if len(num) >= 6:
             year_month = num[:6]  # YYYYMM
             sequence = num[6:]     # remaining digits
@@ -26747,7 +26752,7 @@ def fix_project_numbers():
         flash("Admin access required.", "danger")
         return redirect(url_for("settings"))
     import re as _re
-    _bad = _re.compile(r'^(MABS-\d{6})-(\d+)$')
+    _bad = _re.compile(r'^([A-Za-z]+-\d{6})-(\d+)$')
     projects = fb_get("/projects") or {}
     fixed = 0
     skipped = 0
@@ -29135,14 +29140,17 @@ def _next_project_number() -> str:
     import re as _re
     now = datetime.now(COMPANY_TZ)
     ym = now.strftime('%Y%m')          # e.g. "202607"
-    base = f"MABS-{ym}"               # matches both "MABS-202607-NNN" and "MABS-202607NNN"
+    base = f"{PROJECT_NUMBER_PREFIX}-{ym}"   # matches both "MABS-202607-NNN" and "MABS-202607NNN"
     raw = fb_get("/projects") or {}
     nums = []
     for p in (raw.values() if isinstance(raw, dict) else []):
         if isinstance(p, dict):
             num = (p.get("project_number", "") or "").strip()
-            if num.upper().startswith(base.upper()):
-                suffix = num[len(base):].lstrip('-_ ')
+            # Arch's older projects were numbered "MABS-..."; count them too so
+            # the ARCH- sequence carries on from them instead of restarting.
+            _b = next((b for b in (base, f"MABS-{ym}") if num.upper().startswith(b.upper())), None)
+            if _b:
+                suffix = num[len(_b):].lstrip('-_ ')
                 m = _re.match(r'^(\d+)', suffix)
                 if m:
                     try:

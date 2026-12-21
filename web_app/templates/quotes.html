@@ -666,7 +666,7 @@
         // Sort by project number: descending by year-month, descending by sequence
         filteredData.sort((a, b) => {
           const sortKey = (projNum) => {
-            const num = projNum.replace('MABS-', '').trim();
+            const num = (projNum || '').trim().replace(/^[A-Za-z]+-/, '');
             if (num.length >= 6) {
               const yearMonth = num.substring(0, 6);
               const sequence = num.substring(6);
