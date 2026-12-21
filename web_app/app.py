@@ -71,12 +71,17 @@ _FIREBASE_CONFIG = {
 }
 
 _project_config = _FIREBASE_CONFIG.get(FIREBASE_PROJECT, _FIREBASE_CONFIG["mabs"])
-
-# Prefix for new project numbers: "ARCH-202607101" on the Arch deployment,
-# "MABS-202607101" everywhere else.
-PROJECT_NUMBER_PREFIX = "ARCH" if FIREBASE_PROJECT == "arch" else "MABS"
 FIREBASE_API_KEY = os.environ.get("FIREBASE_API_KEY", _project_config["api_key"])
 FIREBASE_DB_URL  = os.environ.get("FIREBASE_DB_URL",  _project_config["db_url"])
+
+# Which company this server is, from the database it uses (some servers set only
+# FIREBASE_DB_URL), falling back to FIREBASE_PROJECT.
+_DEPLOYMENT = next((k for k, v in _FIREBASE_CONFIG.items()
+                    if v["db_url"].rstrip("/") == (FIREBASE_DB_URL or "").rstrip("/")),
+                   FIREBASE_PROJECT)
+# Prefix for new project numbers: "ARCH-202607101" on the Arch deployment,
+# "MABS-202607101" everywhere else.
+PROJECT_NUMBER_PREFIX = "ARCH" if _DEPLOYMENT == "arch" else "MABS"
 
 # Both MABS and Arch use USD $
 CURRENCY_SYMBOL = "$"
